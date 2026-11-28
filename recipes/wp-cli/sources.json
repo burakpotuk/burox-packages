@@ -1,0 +1,11 @@
+{
+  "name": "wp-cli",
+  "url": "https://github.com/wp-cli/wp-cli/releases/download/v{version}/wp-cli-{version}.phar",
+  "singleFile": "wp-cli.phar",
+  "signature": "{url}.asc",
+  "keyring": "wp-cli",
+  "checksumFile": "{url}.sha256",
+  "versions": {
+    "2.12.0": "ce34ddd838f7351d6759068d09793f26755463b4a4610a5a5c0a97b68220d85c"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "composer",
+  "kind": "binary",
+  "arch": "noarch",
+  "deps": [],
+  "builds": [
+    {
+      "version": "2.11.3",
+      "channel": "2"
+    }
+  ]
+}

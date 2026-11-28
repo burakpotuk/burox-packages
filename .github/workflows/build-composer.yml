@@ -1,0 +1,47 @@
+# Build and publish composer. Versions come from recipes/composer/versions.json.
+#  - Run by hand: Actions > build-composer > Run workflow
+#  - Automatic: when recipes/composer/versions.json changes on main
+#  - Pull requests: build + smoke test only, nothing is published
+name: build-composer
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Sürümler (boş = versions.json'daki hepsi; örn. 2.11.3)"
+        type: string
+        default: ""
+      force:
+        description: "Zaten yayınlanmış sürümü silip yeniden derle"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - recipes/composer/versions.json
+  pull_request:
+    paths:
+      - recipes/composer/**
+      - scripts/**
+      - keys/upstream/composer.asc
+      - .github/workflows/build-composer.yml
+      - .github/workflows/build-package.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-composer-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-package.yml
+    with:
+      package: composer
+      versions: ${{ inputs.versions || '' }}
+      force: ${{ inputs.force == true }}
+      publish: ${{ github.event_name != 'pull_request' }}
+    secrets: inherit

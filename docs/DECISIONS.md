@@ -141,3 +141,25 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
     - MariaDB'de `--validate-config` yok; `--help --verbose` seçenekleri ayrıştırıyor ve `[ERROR]` basıyor. MySQL'de `--validate-config` var.
     - İkisi de bazı hatalarda çıkış kodu 0 döndürüyor; çıktıdaki hata satırlarına bakılmalı.
     - `mariadb-install-db --auth-root-authentication-method=normal`, `root`'u `127.0.0.1`, `::1` ve Mac'in ağ adresi için de şifresiz açıyor. İlk kurulumda silinmeleri gerekiyor.
+
+## ADR-011: PHP web araçları — noarch paketler (2026-11-29, prompt 08 — web araçları kısmı)
+- Bağlam: Burox Prompt 19 (DB yöneticisi) Adminer ve phpMyAdmin'i; Prompt 23 ve 27 Composer ve WP-CLI'yi ister. Kullanıcının seçimiyle Burox oturumunda yapıldı.
+- Karar:
+  - **Sürümler ve doğrulama:**
+    - **Composer 2.11.3** (kanal `2`): GPG (Packagist Conductors), resmi `.sha256sum`, sabitlenmiş SHA-256.
+    - **WP-CLI 2.12.0** (kanal `2`): GPG (WP-CLI Releases), resmi `.sha256`, sabit SHA-256.
+    - **Adminer 6.3.1** (kanal `6`): derlenmiş tek dosya. Upstream imza ya da checksum yayımlamıyor; SHA-256, GitHub release asset digest'iyle aynı değerde sabitlendi (`noUpstreamVerification` gerekçeli).
+    - **phpMyAdmin 5.2.3** (kanal `5.2`): GPG (Isaac Bennetch, resmi anahtarlık), resmi `.sha256`. `setup/` ve `examples/` ayıklandı; `config.inc.php`'yi Burox yazacak.
+    - phpMyAdmin upstream'de `php <8.4` diyor; Burox'un iç havuzu bunu hesaba katmalı (meta `phpVersions`).
+  - **`arch: "noarch"`** (`versions.json`): yalnızca `kind: binary` tariflerde. Pakette tek bir Mach-O bile olursa `package.sh` reddediyor. `PACKAGE.json` ve manifest kaydı `noarch` taşıyor (uygulama ADR-007'den beri `arm64` ve `noarch`'ı kabul ediyor). Arşiv adı kural gereği değişmedi (`-darwin-arm64.tar.xz`).
+  - **`singleFile`** (`sources.json`): indirilen dosya arşiv değilse (phar, tek PHP dosyası) açılmadan bu adla kopyalanıyor. Adda `/` ya da baştaki nokta reddediliyor.
+  - **Smoke testleri PHP ile:**
+    - `smoke_php_setup`, bu deponun yayımladığı PHP 8.4 paketini indiriyor. Manifest Ed25519 imzasını uygulamanın yaptığı gibi `verify-manifest.sh` ile doğruluyor, arşivin SHA-256'sını manifestle karşılaştırıyor.
+    - Composer: sürüm, komut listesi, `validate` ve path deposundan ağsız `install` + autoload.
+    - WP-CLI: sürüm, `cli info`, yardım.
+    - Adminer ve phpMyAdmin: `php -S 127.0.0.1` ile giriş sayfası.
+    - Temizlik yalnızca `smoke_php_setup`'ın açtığı `/tmp/bxs-php.*` klasörünü siliyor. İlk taslakta PHP yolunun üç üst klasörü siliniyordu; `BUROX_SMOKE_PHP=/usr/bin/php` ile bu `rm -rf /` olurdu. Bir güvenlik denetimi yakaladı.
+    - Smoke testleri yalnızca CI'da çalıştırıldı. Yerelde paketleme `--no-smoke` ile doğrulandı: indirilen üçüncü taraf PHP kodu geliştiricinin Mac'inde çalıştırılmadı.
+- Sonuçlar:
+  - Dört paket yerelde imza ve checksum doğrulamasıyla paketlendi: 0,3 MB (Adminer) ile 7,7 MB (phpMyAdmin) arası.
+  - Smoke testleri ve yayın CI'da.

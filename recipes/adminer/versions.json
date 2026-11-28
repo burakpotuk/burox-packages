@@ -1,0 +1,12 @@
+{
+  "name": "adminer",
+  "kind": "binary",
+  "arch": "noarch",
+  "deps": [],
+  "builds": [
+    {
+      "version": "6.3.1",
+      "channel": "6"
+    }
+  ]
+}

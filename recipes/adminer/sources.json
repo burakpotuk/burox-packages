@@ -1,0 +1,9 @@
+{
+  "name": "adminer",
+  "url": "https://github.com/vrana/adminer/releases/download/v{version}/adminer-{version}.php",
+  "singleFile": "adminer.php",
+  "noUpstreamVerification": "Adminer publishes no signature or checksum file; the SHA-256 was pinned matching the GitHub release asset digest",
+  "versions": {
+    "6.3.1": "a9aed04e4e68c4e46283804a69ee70cad4fbf23203b46470b760868b2fd9bd76"
+  }
+}

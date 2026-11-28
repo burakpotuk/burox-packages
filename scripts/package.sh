@@ -26,6 +26,14 @@ DEPS_PREFIX="${DEPS_PREFIX:-$BUILD_ROOT/deps-prefix}"
 VFILE="$(recipe_dir "$PKG")/versions.json"
 ENTRY="$(build_entry "$PKG" "$VERSION")"
 KIND="$(jq -r '.kind // "source"' "$VFILE")"
+# "noarch": PHP applications and phars (Composer, WP-CLI, Adminer, phpMyAdmin);
+# they must not contain a single Mach-O file.
+ARCH="$(jq -r '.arch // "arm64"' "$VFILE")"
+case "$ARCH" in
+  arm64) ;;
+  noarch) [[ "$KIND" == "binary" ]] || die "arch noarch is only allowed for prebuilt (binary) packages" ;;
+  *) die "versions.json: unsupported arch $ARCH" ;;
+esac
 CHANNEL="$(jq -r '.channel' <<<"$ENTRY")"
 REVISION="$(jq -r '.revision // 0' <<<"$ENTRY")"
 PUBVER="$(published_version "$PKG" "$VERSION")"
@@ -72,6 +80,9 @@ while IFS= read -r -d '' f; do
   if [[ "$(file -b "$f")" == Mach-O* ]]; then MACHO+=("$f"); fi
 done < <(find "$STAGE" -type f -print0)
 
+if [[ "$ARCH" == "noarch" && ${#MACHO[@]} -gt 0 ]]; then
+  die "noarch package contains Mach-O files: ${MACHO[*]#"$STAGE"/}"
+fi
 for f in ${MACHO[@]+"${MACHO[@]}"}; do
   if [[ "$KIND" == "source" ]]; then
     # -x keeps global symbols: httpd modules resolve APR/httpd symbols from the
@@ -95,8 +106,10 @@ if [[ "$(jq -r '.bundledLibraries // false' "$VFILE")" == "true" ]]; then
   [[ "$KIND" == "binary" ]] || die "bundledLibraries is only allowed for prebuilt binary packages"
   RELOC_OPTS+=(--bundled-libs)
 fi
-"$ROOT_DIR/scripts/verify-relocatable.sh" "${RELOC_OPTS[@]}" "$STAGE"
-"$ROOT_DIR/scripts/verify-plugin-symbols.sh" "$STAGE"
+if [[ "$ARCH" != "noarch" ]]; then
+  "$ROOT_DIR/scripts/verify-relocatable.sh" "${RELOC_OPTS[@]}" "$STAGE"
+  "$ROOT_DIR/scripts/verify-plugin-symbols.sh" "$STAGE"
+fi
 
 # --- PACKAGE.json -------------------------------------------------------------------
 META='{}'
@@ -120,13 +133,13 @@ XCODE="$(xcodebuild -version 2>/dev/null | head -n1 | awk '{print $2}' || echo u
 jq -n \
   --arg name "$PKG" --arg version "$PUBVER" --arg upstream "$VERSION" \
   --argjson revision "$REVISION" --arg channel "$CHANNEL" --arg kind "$KIND" \
-  --arg platform "$PLATFORM" --arg minos "$PKG_MIN_MACOS" --arg date "$(utc_now)" \
+  --arg platform "$PLATFORM" --arg arch "$ARCH" --arg minos "$PKG_MIN_MACOS" --arg date "$(utc_now)" \
   --arg commit "$GIT_COMMIT" --arg run "$RUN_URL" --arg host "$HOST_MACOS" --arg xcode "$XCODE" \
   --argjson sources "$SOURCES" --argjson deps "$DEPENDENCIES" --argjson meta "$META" \
   '{
      schemaVersion: 1,
      name: $name, version: $version, upstreamVersion: $upstream, revision: $revision,
-     channel: $channel, kind: $kind, platform: $platform, arch: "arm64", minMacOS: $minos,
+     channel: $channel, kind: $kind, platform: $platform, arch: $arch, minMacOS: $minos,
      buildDate: $date,
      build: ({gitCommit: $commit, hostMacOS: $host, xcode: $xcode}
              + (if $run != "" then {runUrl: $run} else {} end)),
@@ -160,8 +173,8 @@ printf '%s  %s\n' "$SHA" "$BASE.tar.xz" >"$ARCHIVE.sha256"
 
 jq -n --arg name "$PKG" --arg channel "$CHANNEL" --arg version "$PUBVER" \
       --arg file "$BASE.tar.xz" --arg sha "$SHA" --argjson size "$SIZE" \
-      --arg minos "$PKG_MIN_MACOS" --argjson meta "$META" \
-  '{name: $name, channel: $channel, version: $version, arch: "arm64",
+      --arg minos "$PKG_MIN_MACOS" --arg arch "$ARCH" --argjson meta "$META" \
+  '{name: $name, channel: $channel, version: $version, arch: $arch,
     file: $file, sha256: $sha, size: $size, minMacOS: $minos, meta: $meta}' \
   >"$OUT_DIR/$BASE.package.json"
 

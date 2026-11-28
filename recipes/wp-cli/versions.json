@@ -1,0 +1,12 @@
+{
+  "name": "wp-cli",
+  "kind": "binary",
+  "arch": "noarch",
+  "deps": [],
+  "builds": [
+    {
+      "version": "2.12.0",
+      "channel": "2"
+    }
+  ]
+}

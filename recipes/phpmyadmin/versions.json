@@ -1,0 +1,12 @@
+{
+  "name": "phpmyadmin",
+  "kind": "binary",
+  "arch": "noarch",
+  "deps": [],
+  "builds": [
+    {
+      "version": "5.2.3",
+      "channel": "5.2"
+    }
+  ]
+}

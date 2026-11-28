@@ -23,6 +23,9 @@ alınan anahtarlardan üretildi (2026-11-27).
 | `php.asc` | 20 anahtar (PHP sürüm yöneticileri) | php.net | https://www.php.net/distributions/php-keyring.gpg (resmi anahtarlık). `39B641343D8C104B2B146DC3F9C39DC0B9698544` (Ben Ramsey, 8.0/8.1) için süresi 2027-01-02'ye uzatılmış öz-imza keys.openpgp.org'dan eklendi; php.net'teki kopya 2025-11-24'te bitmiş görünüyor. |
 | `mariadb.asc` | `177F4010FE56CA3336300305F1656F24C74CD1D8` | MariaDB Signing Key <signing-key@mariadb.org> (2023+, kaynak tarball'ları) | https://supplychain.mariadb.com/MariaDB-Server-GPG-KEY ; parmak izi https://mariadb.com/kb/en/gpg/ ile karşılaştırıldı (2026-11-28) |
 | `mysql.asc` | `BCA43417C3B485DD128EC6D4B7B3B788A8D3785C` | MySQL Release Engineering <mysql-build@oss.oracle.com> | keyserver.ubuntu.com; anahtar kimliği `B7B3B788A8D3785C` https://dev.mysql.com/doc/refman/8.4/en/checking-gpg-signature.html ile karşılaştırıldı (2026-11-28) |
+| `composer.asc` | `161DFBE342889F01DDAC4E61CBB3D576F2A0946F` | Packagist Conductors <contact@packagist.com> (Composer sürüm imzaları) | keyserver.ubuntu.com. Resmi sayfada parmak izi yok; imza getcomposer.org'un `.sha256sum` dosyasıyla da eşleşiyor (2026-11-29) |
+| `wp-cli.asc` | `63AF7AA15067C05616FDDD88A3A2E8F226F0BC06` | WP-CLI Releases <releases@wp-cli.org> | keyserver.ubuntu.com. İmza GitHub sürümündeki `.sha256` / `.sha512` dosyalarıyla da eşleşiyor (2026-11-29) |
+| `phpmyadmin.asc` | `3D06A59ECE730EB71B511C17CE752F178259BD92` | Isaac Bennetch (phpMyAdmin sürüm yöneticisi) | https://files.phpmyadmin.net/phpmyadmin.keyring (resmi anahtarlık, 2026-11-29) |
 
 ## Yeni bir imzacı gelirse
 

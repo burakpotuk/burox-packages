@@ -28,6 +28,8 @@ set -euo pipefail
 #   noUpstreamVerification  reason, if upstream publishes no signature/checksum
 #                 at all (pin-time trust on first use; the pin protects later builds)
 #   strip         --strip-components for extraction (default 1)
+#   singleFile    the download is one file, not an archive (e.g. a .phar): it is
+#                 copied into the extract dir under this name instead of extracted
 #   versions      { "<version>": "<sha256>" } or
 #                 { "<version>": {"sha256": "<sha256>", "url": "<exact url>"} }
 #                 (per-version URL for upstreams whose path is not derivable,
@@ -70,6 +72,10 @@ NAME="$(field name)"
 [[ -n "$(field url)" ]] || die "$SOURCES_JSON: missing 'url'"
 KEYRING="$(field keyring)"
 STRIP="$(jq -r '.strip // 1' "$SOURCES_JSON")"
+SINGLE_FILE="$(jq -r '.singleFile // empty' "$SOURCES_JSON")"
+if [[ -n "$SINGLE_FILE" && ( "$SINGLE_FILE" == */* || "$SINGLE_FILE" == .* ) ]]; then
+  die "$SOURCES_JSON: singleFile must be a plain file name"
+fi
 PINNED="$(jq -r --arg v "$VERSION" '.versions[$v] | if type == "object" then .sha256 else . end // empty' "$SOURCES_JSON")"
 VERSION_URL="$(jq -r --arg v "$VERSION" '.versions[$v] | if type == "object" then .url else empty end // empty' "$SOURCES_JSON")"
 VERSION_URL="${VERSION_URL:-${BUROX_SOURCE_URL:-}}"
@@ -258,6 +264,11 @@ fi
 if [[ -n "$EXTRACT_DIR" ]]; then
   rm -rf "$EXTRACT_DIR"
   mkdir -p "$EXTRACT_DIR"
-  tar -xf "$ARCHIVE" -C "$EXTRACT_DIR" --strip-components="$STRIP"
-  log "$NAME $VERSION: extracted to $EXTRACT_DIR"
+  if [[ -n "$SINGLE_FILE" ]]; then
+    cp "$ARCHIVE" "$EXTRACT_DIR/$SINGLE_FILE"
+    log "$NAME $VERSION: copied to $EXTRACT_DIR/$SINGLE_FILE"
+  else
+    tar -xf "$ARCHIVE" -C "$EXTRACT_DIR" --strip-components="$STRIP"
+    log "$NAME $VERSION: extracted to $EXTRACT_DIR"
+  fi
 fi

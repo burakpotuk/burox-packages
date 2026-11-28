@@ -47,6 +47,8 @@ for dir in "$ROOT_DIR"/recipes/*/; do
   [[ -f "$dir/sources.json" && -f "$dir/versions.json" ]] || continue
   check_sources "$dir/sources.json"
   jq -e '.kind == "source" or .kind == "binary"' "$dir/versions.json" >/dev/null || err "recipes/$p: kind must be source or binary"
+  jq -e '(.arch // "arm64") as $a | ($a == "arm64") or ($a == "noarch" and .kind == "binary")' "$dir/versions.json" >/dev/null \
+    || err "recipes/$p: arch must be arm64, or noarch for a binary recipe"
   [[ "$(jq -r .name "$dir/versions.json")" == "$p" ]] || err "recipes/$p: versions.json name mismatch"
   while IFS=$'\t' read -r ename ever; do
     ef="$dir/extras/$ename.json"

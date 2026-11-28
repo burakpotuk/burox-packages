@@ -64,3 +64,20 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
   - MySQL'de `mysqlx = OFF` gerekli (X Protocol 33060'ta bütün arayüzleri dinler).
   - Doğrulama: MySQL `--validate-config`, MariaDB `--help --verbose`.
   - MySQL 9 dump'larında `--set-gtid-purged=OFF`.
+
+## 08 (kısmi) — PHP web araçları: Composer, WP-CLI, Adminer, phpMyAdmin (2026-11-29)
+- Kapsam: Burox Prompt 19 için kullanıcının seçimiyle yapıldı. Prompt 08'de Redis, Memcached, Meilisearch ve MinIO kaldı.
+- Yapılanlar:
+  - 4 tarif ve 4 iş akışı.
+  - `keys/upstream/{composer,wp-cli,phpmyadmin}.asc`.
+  - `noarch` paketleme (`package.sh`, `check-recipes.sh`).
+  - `fetch-source.sh` için `singleFile`.
+  - `smoke_php_setup` / `smoke_php_cleanup`.
+  - ADR-011.
+- Doğrulananlar:
+  - Yerelde paketleme: GPG + resmi checksum (Composer, WP-CLI, phpMyAdmin), sabit digest (Adminer).
+  - `check-recipes`, shellcheck ve actionlint temiz.
+  - Smoke testleri CI'da.
+- Bilinen eksikler:
+  - phpMyAdmin 5.2.3 resmi olarak PHP 8.4'ü desteklemiyor (çalışıyor, uyarı verebilir).
+  - Adminer imza yayımlamıyor.
