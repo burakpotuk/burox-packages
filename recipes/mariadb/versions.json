@@ -1,0 +1,38 @@
+{
+  "name": "mariadb",
+  "kind": "source",
+  "deps": [
+    "openssl",
+    "pcre2"
+  ],
+  "builds": [
+    {
+      "version": "10.11.20",
+      "channel": "10.11",
+      "extras": {
+        "fmt": "12.2.0"
+      }
+    },
+    {
+      "version": "11.4.14",
+      "channel": "11.4",
+      "extras": {
+        "fmt": "12.2.0"
+      }
+    },
+    {
+      "version": "11.8.10",
+      "channel": "11.8",
+      "extras": {
+        "fmt": "12.2.0"
+      }
+    },
+    {
+      "version": "12.3.4",
+      "channel": "12.3",
+      "extras": {
+        "fmt": "12.2.0"
+      }
+    }
+  ]
+}

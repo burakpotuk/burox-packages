@@ -1,0 +1,22 @@
+{
+  "name": "mysql",
+  "kind": "binary",
+  "bundledLibraries": true,
+  "deps": [],
+  "builds": [
+    {
+      "version": "8.0.46",
+      "channel": "8.0",
+      "eol": true,
+      "securityNote": "MySQL 8.0 reached end of life in April 2026; use it only for old projects."
+    },
+    {
+      "version": "8.4.13.1",
+      "channel": "8.4"
+    },
+    {
+      "version": "9.7.4.1",
+      "channel": "9.7"
+    }
+  ]
+}

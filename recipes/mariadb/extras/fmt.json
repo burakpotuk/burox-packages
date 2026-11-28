@@ -1,0 +1,11 @@
+{
+  "name": "fmt",
+  "url": "https://github.com/fmtlib/fmt/releases/download/{version}/fmt-{version}.zip",
+  "noUpstreamVerification": "fmt publishes no signatures; the archive is the one MariaDB's own build downloads (cmake/libfmt.cmake), pinned here with SHA-256 matching the GitHub release asset digest",
+  "license": [
+    "LICENSE"
+  ],
+  "versions": {
+    "12.2.0": "a2f4a8d51178f954e4c339007f77edd76ba0cb2e36f87a48e5a5403d9be5878f"
+  }
+}

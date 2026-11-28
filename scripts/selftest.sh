@@ -104,6 +104,22 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   clang -mmacosx-version-min=14.0 -o "$TMP/reloc/good/bin/app" "$TMP/reloc/plain.c"
   clang -mmacosx-version-min=15.0 -o "$TMP/reloc/newer" "$TMP/reloc/plain.c"
   mkdir -p "$TMP/reloc/toonew/bin" && mv "$TMP/reloc/newer" "$TMP/reloc/toonew/bin/app"
+
+  # --bundled-libs (prebuilt packages that ship their own dylibs): a dylib inside
+  # the package loaded through @loader_path passes; one outside the package doesn't.
+  mkdir -p "$TMP/reloc/bundled/bin" "$TMP/reloc/bundled/lib" "$TMP/reloc/escape/bin"
+  clang -mmacosx-version-min=14.0 -dynamiclib -install_name @loader_path/../lib/libhelper.dylib \
+    -o "$TMP/reloc/bundled/lib/libhelper.dylib" "$TMP/reloc/helper.c"
+  clang -mmacosx-version-min=14.0 -o "$TMP/reloc/bundled/bin/app" "$TMP/reloc/main.c" -L"$TMP/reloc/bundled/lib" -lhelper
+  "$TMP/reloc/bundled/bin/app" || bad "bundled test program does not run"
+  clang -mmacosx-version-min=14.0 -o "$TMP/reloc/escape/bin/app" "$TMP/reloc/main.c" -L"$TMP/reloc/lib" -lhelper
+  install_name_tool -change "$TMP/reloc/lib/libhelper.dylib" @loader_path/../../lib/libhelper.dylib "$TMP/reloc/escape/bin/app" 2>/dev/null
+  codesign --force --sign - "$TMP/reloc/escape/bin/app" 2>/dev/null
+  expect_ok "dylib bundled inside the package passes with --bundled-libs" \
+    "$S/verify-relocatable.sh" --bundled-libs "$TMP/reloc/bundled"
+  expect_fail "bundled dylib is rejected without --bundled-libs" "$S/verify-relocatable.sh" "$TMP/reloc/bundled"
+  expect_fail "@loader_path reference leaving the package is rejected" \
+    "$S/verify-relocatable.sh" --bundled-libs "$TMP/reloc/escape"
   expect_fail "binary linked to a non-system dylib is rejected" "$S/verify-relocatable.sh" "$TMP/reloc/bad"
   expect_fail "binary requiring macOS 15 is rejected" "$S/verify-relocatable.sh" "$TMP/reloc/toonew"
   expect_ok "system-only binary passes" "$S/verify-relocatable.sh" "$TMP/reloc/good"

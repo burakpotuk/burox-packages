@@ -96,3 +96,48 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
 - Boyut: ICU verisi (~30 MB) hem `php` hem `php-fpm` içinde statik olduğundan arşivler ~35 MB (xz). Paylaşılan bir `.dat` dosyası boyutu düşürürdü ama çalışma anında `ICU_DATA` yolu gerektirir; şimdilik tercih edilmedi.
 - Lisans notu: libintl (LGPL-2.1+) ve GMP (LGPLv3/GPLv2) statik bağlanır. LGPL'nin "yeniden bağlayabilme" şartı, PHP kaynağının ve bu reponun derleme tariflerinin açık olmasıyla karşılanır; lisans metinleri `share/licenses/` altında, kaynak adresleri ve SHA-256'ları `PACKAGE.json` içindedir.
 - Diğer: `include/` artık izinli kök dizin (phpize). PHP derlemeleri `-std=gnu17`, açıkça `-lresolv` ve sistem çerçeveleri, `--disable-rpath`, PECL modüllerinden kalan `LC_RPATH`'ler silinir, `php-config`'ten derleme yolları temizlenir; `libedit` için sistem kütüphanesini tarif eden özel bir `.pc` kullanılır. ICU ≥ 75 C++17 istediği için 8.2 öncesinin configure'ında `-std=c++11` → `-std=c++17`. Upstream anahtar notları: php.net anahtarlığındaki Ben Ramsey anahtarının uzatılmış öz-imzası keys.openpgp.org'dan eklendi (8.1.34 imzası için); libjpeg-turbo'nun imza anahtarı hiçbir resmi kaynakta bulunamadığı için GitHub release digest'iyle, libpng/libmemcached/PECL ise imza yayımlamadıkları için ilk indirmede sabitlenir.
+
+## ADR-010: MariaDB ve MySQL paketleri (2026-11-28, prompt 08 — veritabanı kısmı)
+- Bağlam: Burox Prompt 18 (veritabanı sunucuları) gerçek MariaDB ve MySQL ister. Prompt 08'in Redis, Memcached, Meilisearch, MinIO ve web araçları kısmı ayrı yapılacak; bu kayıt yalnızca iki veritabanını kapsıyor.
+- Karar:
+  - **MariaDB (kaynaktan, CMake):**
+    - Dallar 10.11.20, 11.4.14, 11.8.10, 12.3.4 (destekteki LTS'ler).
+    - Kaynak `archive.mariadb.org`'dan, sabitlenmiş SHA-256 ve resmi imza (`177F4010FE56CA3336300305F1656F24C74CD1D8`) ile.
+    - OpenSSL 3 ve PCRE2 `deps/`'ten statik; zlib MariaDB'nin kendi kopyası (statik); istemci macOS'un `libedit`'ini kullanıyor.
+    - **fmt:** MariaDB'nin derlemesi fmt'yi (ve sistemde yoksa pcre2'yi) derleme anında GitHub'dan indirip yalnızca MD5 ile denetliyordu. fmt, `extras/fmt` olarak SHA-256'sı sabitlenmiş resmi zip'ten (GitHub release digest'iyle aynı) veriliyor (`WITH_LIBFMT=system`); pcre2 `WITH_PCRE=system`. Derleme sırasında ağdan hiçbir şey gelmiyor.
+    - **Kapalı motor ve eklentiler:** ColumnStore, Mroonga, Spider, RocksDB, CONNECT, OQGRAPH, DuckDB, S3, Sphinx, Galera; PAM/GSSAPI, anahtar yönetimi servisleri, sıkıştırma sağlayıcıları, örnek/test eklentileri.
+    - Bağlayıcının istemci eklentileri `NO` değil `OFF` istiyor: GSSAPI, remote_io (curl), zstd.
+    - Açık olanlar: InnoDB, Aria, MyISAM ve standart eklentiler.
+    - **Homebrew sızıntısı:** İlk derlemede CMake, Homebrew'un `libzstd.1.dylib`'ini buldu ve `verify-relocatable` bunu yakaladı. `CMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local` ile CMake bu ağaçlara hiç bakmıyor.
+    - Yerleşim: `bin/` (mariadbd, istemci araçları ve `mariadb-install-db` betiği), `lib/plugin/`, `share/`. Derlenen önek (`/opt/burox/mariadb`) hiç var olmuyor; Burox `basedir`'i `my.cnf` ile, `install-db`'yi `--basedir` ile çağırıyor.
+  - **MySQL (Oracle'ın resmi arşivi, değiştirilmeden yeniden paketlenmiş):**
+    - Dallar 8.0.46 (Nisan 2026'da EOL; `eol` ve `securityNote`), 8.4.13.1 LTS, 9.7.4.1 LTS. 26.x Innovation sürümleri kısa ömürlü olduğu için alınmadı.
+    - Doğrulama:
+      - Sabitlenmiş SHA-256.
+      - Oracle'ın ayrık GPG imzası (`{url}.asc`, MySQL Release Engineering `BCA43417C3B485DD128EC6D4B7B3B788A8D3785C`).
+      - Tutulan her Mach-O için Oracle Developer ID imzası (Team `VB5E2TV963`), `build.sh` içinde.
+      - 8.4.13.1'in MD5'i resmi sayfadakiyle eşleşti.
+    - Ayıklananlar: `mysqld-debug`, Perl sarmalayıcıları, test/örnek eklentileri, MeCab, başlıklar ve statik kütüphaneler.
+    - Paket boyutu yaklaşık 20 MB (xz).
+    - Dosya adları "macos15" olsa da bütün Mach-O dosyaları `minos 14.0`. Bu yüzden `minMacOS` 14.0'da bırakıldı; CI testleri macOS 15'te koşuyor.
+    - Oracle eski sürümleri CDN'den kaldırınca adres tahmin edilemiyor. Eski bir sürümü yeniden derlemek için yeni bir sürüm sabitlenmeli.
+  - **`bundledLibraries` istisnası:**
+    - Oracle'ın binary'leri kendi OpenSSL 3, protobuf, Kerberos ve FIDO kütüphanelerini `@loader_path` ile yüklüyor; Prompt 08 bunu kabul ediyor.
+    - `versions.json`'da `"bundledLibraries": true` yalnızca `kind: binary` paketlerde geçerli. `verify-relocatable --bundled-libs`, `@loader_path/...` / `@rpath/...` bağlantılarını ve `@loader_path` LC_RPATH'lerini yalnızca paketin **içinde** var olan bir dosyaya çözülüyorlarsa kabul ediyor.
+    - Kendi kendine testler: paket içi dylib geçiyor, aynısı bayraksız reddediliyor, paket dışına çıkan `@loader_path` reddediliyor.
+    - Kaynaktan derlenen paketlerde kural değişmedi.
+  - **Ortak smoke test (`scripts/lib/db_smoke.sh`):**
+    - Veri klasörünü kurma.
+    - Sunucuyu yalnızca 127.0.0.1'de başlatma (`lsof` ile sunucunun pid dosyasındaki süreç üzerinden).
+    - utf8mb4 (Türkçe karakter) satırının dump ve geri yüklemeden sağ çıkması.
+    - REGEXP (MySQL'de ICU verisi, MariaDB'de PCRE2).
+    - TCP üzerinden şifreli kullanıcı girişi.
+    - `admin shutdown`.
+    - MySQL 9'da GTID varsayılan olarak açık; aynı sunucuya geri yüklenen dump `--set-gtid-purged=OFF` ile alınıyor.
+- Sonuçlar:
+  - Yerelde (Xcode 27) tam smoke testten geçenler: MariaDB 10.11.20, 11.4.14, 12.3.4; MySQL 8.0.46, 8.4.13.1, 9.7.4.1. MariaDB 11.8.10 CI'da doğrulanacak.
+  - Burox için notlar:
+    - `!include` yolu tırnaksız yazılmalı; iki sunucu da tırnaklı yolu sessizce atlıyor.
+    - MariaDB'de `--validate-config` yok; `--help --verbose` seçenekleri ayrıştırıyor ve `[ERROR]` basıyor. MySQL'de `--validate-config` var.
+    - İkisi de bazı hatalarda çıkış kodu 0 döndürüyor; çıktıdaki hata satırlarına bakılmalı.
+    - `mariadb-install-db --auth-root-authentication-method=normal`, `root`'u `127.0.0.1`, `::1` ve Mac'in ağ adresi için de şifresiz açıyor. İlk kurulumda silinmeleri gerekiyor.

@@ -3,12 +3,16 @@ set -euo pipefail
 # Fail if any Mach-O file under <dir> could depend on something outside the
 # operating system, i.e. would break when the package is unpacked elsewhere.
 #
-#   verify-relocatable.sh [--min-macos <ver>] <dir>
+#   verify-relocatable.sh [--min-macos <ver>] [--bundled-libs] <dir>
 #
 # For every Mach-O file (executable, .dylib, .so/.bundle):
 #   - contains an arm64 slice
 #   - every linked library (otool -L) is under /usr/lib/ or /System/
 #   - no LC_RPATH outside /usr/lib/ or /System/
+#   - with --bundled-libs (prebuilt upstream packages that ship their own
+#     dylibs, e.g. Oracle's MySQL; versions.json "bundledLibraries"): also
+#     @loader_path/... and @rpath/... references and @loader_path LC_RPATHs,
+#     but only when they resolve to a file/folder *inside* <dir>
 #   - minimum macOS (LC_BUILD_VERSION minos) <= 14.0 (or the package's
 #     declared minMacOS passed with --min-macos)
 #   - has a valid code signature (ad-hoc or real)
@@ -18,16 +22,53 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
 require_cmd otool lipo codesign file
 
-if [[ "${1:-}" == "--min-macos" ]]; then
-  MIN_MACOS="${2:?--min-macos needs a version}"
-  shift 2
-fi
+BUNDLED=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --min-macos) MIN_MACOS="${2:?--min-macos needs a version}"; shift 2 ;;
+    --bundled-libs) BUNDLED=1; shift ;;
+    *) break ;;
+  esac
+done
 DIR="${1:?usage: verify-relocatable.sh [--min-macos <ver>] <dir>}"
 [[ -d "$DIR" ]] || die "not a directory: $DIR"
 
 allowed_path() {
   case "$1" in
     /usr/lib/*|/System/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+DIR_REAL="$(cd "$DIR" && pwd -P)"
+
+# inside_package <path>: the path exists and, symlinks resolved, is under DIR.
+inside_package() {
+  local p="$1" parent real
+  [[ -e "$p" ]] || return 1
+  parent="$(cd "$(dirname "$p")" 2>/dev/null && pwd -P)" || return 1
+  real="$parent/$(basename "$p")"
+  [[ -L "$real" ]] && real="$(cd "$(dirname "$real")" && cd "$(dirname "$(readlink "$real")")" 2>/dev/null && pwd -P)/$(basename "$(readlink "$real")")"
+  [[ "$real" == "$DIR_REAL"/* ]]
+}
+
+# loader_target <file> <@loader_path/...>: the path it names.
+loader_target() { printf '%s/%s' "$(dirname "$1")" "${2#@loader_path/}"; }
+
+# bundled_ok <file> <reference> <rpaths...>: --bundled-libs and the reference
+# resolves inside the package.
+bundled_ok() {
+  local f="$1" ref="$2" rp
+  shift 2
+  [[ "$BUNDLED" == "1" ]] || return 1
+  case "$ref" in
+    @loader_path/*) inside_package "$(loader_target "$f" "$ref")" ;;
+    @rpath/*)
+      for rp in "$@"; do
+        [[ "$rp" == @loader_path* ]] || continue
+        inside_package "$(loader_target "$f" "${rp%/}/${ref#@rpath/}")" && return 0
+      done
+      return 1 ;;
     *) return 1 ;;
   esac
 }
@@ -68,18 +109,23 @@ while IFS= read -r -d '' f; do
   fi
 
   own_id="$(otool -arch arm64 -D "$f" | tail -n +2 | head -n1)"
+  rpaths=()
+  while IFS= read -r rp; do
+    [[ -n "$rp" ]] || continue
+    rpaths+=("$rp")
+    if allowed_path "$rp"; then continue; fi
+    if [[ "$BUNDLED" == "1" && "$rp" == @loader_path* ]] \
+       && inside_package "$(loader_target "$f" "${rp#@loader_path}" | sed 's#//*#/#g')"; then continue; fi
+    violation "$rel" "LC_RPATH $rp"
+  done < <(otool -arch arm64 -l "$f" | awk '$1 == "cmd" && $2 == "LC_RPATH" {getline; getline; print $2}')
+
   libs=()
   while IFS= read -r lib; do
     [[ -n "$lib" ]] || continue
     [[ -n "$own_id" && "$lib" == "$own_id" ]] && continue
     libs+=("$lib")
-    allowed_path "$lib" || violation "$rel" "links $lib"
+    allowed_path "$lib" || bundled_ok "$f" "$lib" ${rpaths[@]+"${rpaths[@]}"} || violation "$rel" "links $lib"
   done < <(otool -arch arm64 -L "$f" | tail -n +2 | awk '{print $1}')
-
-  while IFS= read -r rp; do
-    [[ -n "$rp" ]] || continue
-    allowed_path "$rp" || violation "$rel" "LC_RPATH $rp"
-  done < <(otool -arch arm64 -l "$f" | awk '$1 == "cmd" && $2 == "LC_RPATH" {getline; getline; print $2}')
 
   minos="$(otool -arch arm64 -l "$f" | awk '
       $1 == "cmd" && $2 == "LC_BUILD_VERSION" { want = 1 }
@@ -109,4 +155,8 @@ fi
 if [[ "$VIOLATIONS" -gt 0 ]]; then
   die "verify-relocatable: $VIOLATIONS violation(s) in $COUNT Mach-O file(s)"
 fi
-log "verify-relocatable: $COUNT Mach-O file(s) OK (only /usr/lib and /System dependencies)"
+if [[ "$BUNDLED" == "1" ]]; then
+  log "verify-relocatable: $COUNT Mach-O file(s) OK (system or bundled-inside-package dependencies)"
+else
+  log "verify-relocatable: $COUNT Mach-O file(s) OK (only /usr/lib and /System dependencies)"
+fi

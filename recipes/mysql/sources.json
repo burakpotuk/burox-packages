@@ -1,0 +1,11 @@
+{
+  "name": "mysql",
+  "url": "https://cdn.mysql.com/Downloads/MySQL-{series}/mysql-{version}-macos15-arm64.tar.gz",
+  "signature": "{url}.asc",
+  "keyring": "mysql",
+  "versions": {
+    "8.0.46": "6ca4a361a45f5019fbf6d500997986b4aaf6f0e30ff9c41179d1e8ecd635f3db",
+    "8.4.13.1": "037e10356421005ad693e62dba823912861f5949facfe7aeca56626d29e01b89",
+    "9.7.4.1": "bc0740b4d46f437209ed36d257dd08109e643ca892f01beeb549f5564f94ff26"
+  }
+}

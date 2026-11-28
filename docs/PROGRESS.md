@@ -46,3 +46,21 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
 - Sonraki prompta notlar:
   - Uygulama: `extension_dir` = `<paket>/lib/php/extensions`; ≥ 8.5'te `opcache.so` yok (yerleşik); redis/memcached'den önce `extension=igbinary.so`; `curl.cainfo`/`openssl.cafile` her zaman Burox'un Mozilla tabanlı `cacert.pem`'i (macOS'un `/etc/ssl/cert.pem`'i eksik); `meta.eol`/`securityNote`/`prerelease` arayüzde gösterilmeli.
   - 08 (MariaDB/MySQL): `deps/` altındaki OpenSSL/zlib/pcre2 hazır; CMake bağımlılıkları için `libzip`/`zstd` tarifleri örnek.
+
+## 08 (kısmi) — MariaDB ve MySQL paketleri (2026-11-28)
+- Kapsam: Burox Prompt 18 bu paketlere ihtiyaç duyduğu için kullanıcının seçimiyle Burox oturumunda yapıldı. Redis, Memcached, Meilisearch, MinIO ve web araçları (Composer, WP-CLI, Adminer, phpMyAdmin) hâlâ Prompt 08'in kalan işi.
+- Yapılanlar:
+  - `recipes/mariadb`: 4 LTS dalı, `extras/fmt.json`. `recipes/mysql`: 3 dal, Oracle imza denetimi.
+  - `keys/upstream/mariadb.asc` ve `mysql.asc` (+ README tablosu).
+  - `scripts/verify-relocatable.sh --bundled-libs`, `package.sh` (`bundledLibraries`), 3 yeni öz-test (toplam 20).
+  - `scripts/lib/db_smoke.sh` ortak smoke test.
+  - `build-mariadb.yml` ve `build-mysql.yml` iş akışları.
+- Doğrulananlar (yerel, Xcode 27): MariaDB 10.11.20 / 11.4.14 / 12.3.4 ve MySQL 8.0.46 / 8.4.13.1 / 9.7.4.1 tam smoke testten geçti. `selftest.sh` 20/20, `check-recipes.sh` ve shellcheck temiz.
+- Bilinen eksikler:
+  - MariaDB 11.8.10 yalnızca CI'da derlenecek.
+  - Bu iş `main`'deki commit edilmemiş PHP 7.4 düzeltmesinden (`-Wl,-no_deduplicate`, `build-env.sh`) ayrı tutuldu. O değişiklik commit edilince DECISIONS.md'nin sonunda küçük bir birleştirme çakışması olabilir.
+- Sonraki prompta notlar (Burox Prompt 18/19):
+  - `my.cnf`'te `!include` tırnaksız olmalı.
+  - MySQL'de `mysqlx = OFF` gerekli (X Protocol 33060'ta bütün arayüzleri dinler).
+  - Doğrulama: MySQL `--validate-config`, MariaDB `--help --verbose`.
+  - MySQL 9 dump'larında `--set-gtid-purged=OFF`.

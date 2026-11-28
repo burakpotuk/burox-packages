@@ -21,6 +21,8 @@ alınan anahtarlardan üretildi (2026-11-27).
 | `zlib.asc` | `5ED46A6721D365587791E2AA783FCD8E58BCAFBA` | Mark Adler | https://madler.net/madler/pgp.html |
 | `expat.asc` | `3176EF7DB2367F1FCA4F306B1F9B0E909AF37285` | Sebastian Pipping | libexpat sürüm imzaları |
 | `php.asc` | 20 anahtar (PHP sürüm yöneticileri) | php.net | https://www.php.net/distributions/php-keyring.gpg (resmi anahtarlık). `39B641343D8C104B2B146DC3F9C39DC0B9698544` (Ben Ramsey, 8.0/8.1) için süresi 2027-01-02'ye uzatılmış öz-imza keys.openpgp.org'dan eklendi; php.net'teki kopya 2025-11-24'te bitmiş görünüyor. |
+| `mariadb.asc` | `177F4010FE56CA3336300305F1656F24C74CD1D8` | MariaDB Signing Key <signing-key@mariadb.org> (2023+, kaynak tarball'ları) | https://supplychain.mariadb.com/MariaDB-Server-GPG-KEY ; parmak izi https://mariadb.com/kb/en/gpg/ ile karşılaştırıldı (2026-11-28) |
+| `mysql.asc` | `BCA43417C3B485DD128EC6D4B7B3B788A8D3785C` | MySQL Release Engineering <mysql-build@oss.oracle.com> | keyserver.ubuntu.com; anahtar kimliği `B7B3B788A8D3785C` https://dev.mysql.com/doc/refman/8.4/en/checking-gpg-signature.html ile karşılaştırıldı (2026-11-28) |
 
 ## Yeni bir imzacı gelirse
 

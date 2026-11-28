@@ -1,0 +1,49 @@
+# Build and publish mariadb. Versions come from recipes/mariadb/versions.json.
+#  - Run by hand: Actions > build-mariadb > Run workflow
+#  - Automatic: when recipes/mariadb/versions.json changes on main
+#  - Pull requests: build + smoke test only, nothing is published
+name: build-mariadb
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Sürümler (boş = versions.json'daki hepsi; örn. 11.4.14)"
+        type: string
+        default: ""
+      force:
+        description: "Zaten yayınlanmış sürümü silip yeniden derle"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - recipes/mariadb/versions.json
+  pull_request:
+    paths:
+      - recipes/mariadb/**
+      - deps/openssl/**
+      - deps/pcre2/**
+      - scripts/**
+      - keys/upstream/mariadb.asc
+      - .github/workflows/build-mariadb.yml
+      - .github/workflows/build-package.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-mariadb-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-package.yml
+    with:
+      package: mariadb
+      versions: ${{ inputs.versions || '' }}
+      force: ${{ inputs.force == true }}
+      publish: ${{ github.event_name != 'pull_request' }}
+    secrets: inherit

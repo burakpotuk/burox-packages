@@ -88,7 +88,14 @@ for f in ${MACHO[@]+"${MACHO[@]}"}; do
 done
 log "signed ${#MACHO[@]} Mach-O file(s)"
 
-"$ROOT_DIR/scripts/verify-relocatable.sh" --min-macos "$PKG_MIN_MACOS" "$STAGE"
+# Prebuilt upstream binaries may ship their own dylibs (e.g. Oracle's MySQL);
+# then references that resolve inside the package are allowed too.
+RELOC_OPTS=(--min-macos "$PKG_MIN_MACOS")
+if [[ "$(jq -r '.bundledLibraries // false' "$VFILE")" == "true" ]]; then
+  [[ "$KIND" == "binary" ]] || die "bundledLibraries is only allowed for prebuilt binary packages"
+  RELOC_OPTS+=(--bundled-libs)
+fi
+"$ROOT_DIR/scripts/verify-relocatable.sh" "${RELOC_OPTS[@]}" "$STAGE"
 "$ROOT_DIR/scripts/verify-plugin-symbols.sh" "$STAGE"
 
 # --- PACKAGE.json -------------------------------------------------------------------
