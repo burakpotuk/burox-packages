@@ -163,3 +163,40 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
 - Sonuçlar:
   - Dört paket yerelde imza ve checksum doğrulamasıyla paketlendi: 0,3 MB (Adminer) ile 7,7 MB (phpMyAdmin) arası.
   - Smoke testleri ve yayın CI'da.
+
+## ADR-012: Ek servis paketleri — Redis, Memcached, Meilisearch, RustFS (2026-11-29, prompt 08 — ek servisler kısmı)
+- Bağlam: Burox Prompt 22 (ek servisler) bu paketlere ihtiyaç duyuyor. Prompt 08, MinIO için güncel durumun araştırılmasını ve seçimin kullanıcıya bırakılmasını istiyor.
+- **MinIO yerine RustFS (kullanıcının seçimi, 2026-11-29):**
+  - MinIO'nun topluluk sürümü Aralık 2025'te bakım moduna alındı, 2026'da arşivlendi. Ekim 2025'ten beri hazır derleme ve imaj yok. Mart–Nisan 2026'daki güvenlik açıkları için topluluk sürümüne düzeltme çıkmadı. Kaynaktan derlemek (AGPL) bu açıkları taşımak demekti.
+  - Seçenekler kullanıcıya sunuldu: RustFS, MinIO'yu kaynaktan derleme, Garage (AGPL, konsol yok), SeaweedFS (Apache-2.0, ağır).
+  - Seçilen **RustFS**:
+    - Apache-2.0 lisanslı, aktif geliştiriliyor (1.0.x).
+    - Resmi macOS aarch64 derlemesi var; GitHub sürüm özetiyle doğrulanıp yeniden paketleniyor.
+    - MinIO gibi API'si 9000'de, konsolu 9001'de (`/rustfs/console/`).
+    - Anahtarlar `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` ortam değişkenleriyle ya da `--access-key-file` / `--secret-key-file` ile veriliyor; komut satırında görünmüyor.
+  - Yerel deneme: yalnızca verilen 127.0.0.1 adreslerinde dinliyor, dışarı bağlantı açmıyor, anonim istek 403, SigV4 ile kova oluşturuluyor.
+- **Redis 8.12.0:**
+  - Kaynaktan, TLS ve modüller olmadan. Gömülü bağımlılıklar statik; macOS'ta sistem malloc'u.
+  - Yalnızca `redis-server`, `redis-cli`, `redis-benchmark` derleniyor: 8.x'te `all` test modüllerini de derliyor ve bunlar `ld`'yi doğrudan, `-mmacosx-version-min` ile çağırıp düşüyor.
+  - Doğrulama: resmi `redis-hashes` SHA-256 listesi.
+  - Lisans: Redis 8 RSALv2 / SSPLv1 / AGPLv3 (ekip içi kullanım için sorun değil; PLAN §8'de Valkey alternatifi notu duruyor).
+  - **`TARGET_ARCH`:** `common.sh`'nin dışa aktardığı `TARGET_ARCH=arm64`, make'in yerleşik `COMPILE.c` kuralında komut satırına giriyor. Gömülü Lua bu kuralı kullandığı için clang "arm64"ü dosya adı sanıyordu. Redis tarifinde `unset TARGET_ARCH` yapılıyor. zstd notundaki "-arch arm64'ü bozuyor" sorununun da büyük olasılıkla nedeni bu.
+- **Memcached 1.6.45:**
+  - libevent 2.1.13 (yeni `deps/libevent`, GPG: Nick Mathewson) statik bağlanıyor. SASL yok.
+  - Upstream yalnızca `.sha1` dosyası yayımlıyor. `fetch-source.sh` artık `checksumAlgo: "sha1"`yi de denetliyor; asıl karar yine sabitlenen SHA-256'da. Öz-test: eşleşen dosya kabul ediliyor, eşleşmeyen reddediliyor.
+  - Xcode 27 SDK'sına özgü iki düzeltme:
+    - libevent'te `ac_cv_func_pipe2=no`: `pipe2` macOS 27'de geldi; `-Werror=unguarded-availability-new` bunu yakaladı.
+    - memcached'de `ac_cv_header_sandbox_h=no`: `kSBXProfileNoInternet` artık SDK'da yok; Burox `-o drop_privileges` kullanmıyor.
+  - configure'ın eklediği derleme makinesi rpath'i siliniyor.
+- **Meilisearch 1.58.0:**
+  - Resmi `meilisearch-macos-apple-silicon` (Community Edition), GitHub sürüm özetiyle doğrulanıyor.
+  - Lisans dosyaları (MIT ve LMDB için OpenLDAP) upstream deposundan. Enterprise Edition (BUSL-1.1) derlemeleri hiç kullanılmıyor.
+  - Master key `MEILI_MASTER_KEY` ortam değişkeniyle veriliyor.
+  - `--dump-dir` ve `--snapshot-dir` açıkça veriliyor (varsayılanları çalışma klasörüne göre).
+- **Smoke testleri:**
+  - Arka planda başlatılan sunucular `clean_env` fonksiyonuyla değil doğrudan `env -i` ile başlatılıyor. Fonksiyon arka planda alt kabukta çalıştığı için `$!` sunucuyu değil alt kabuğu gösteriyordu ve sunucu test bitince ayakta kalıyordu (Mailpit testinde de vardı; düzeltildi).
+  - Temizlikte süreç `wait` ile bekleniyor.
+- Sonuçlar:
+  - Dördü yerelde (Xcode 27) paketlendi; taşınabilirlik denetiminden ve smoke testlerinden geçti.
+  - Redis ve Memcached yalnızca `libSystem`'e bağlı, minos 14.0. Meilisearch ve RustFS yalnızca sistem çerçevelerine bağlı, minos 11.0.
+  - Arşivler (xz): Meilisearch ~58 MB, RustFS ~55 MB.

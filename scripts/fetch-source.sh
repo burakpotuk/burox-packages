@@ -22,7 +22,9 @@ set -euo pipefail
 #   signature     optional detached signature URL template; {url} = resolved url
 #   keyring       name of keys/upstream/<keyring>.asc (required with signature)
 #   checksumFile  optional official checksum file URL template ({url}, {version})
-#   checksumAlgo  algorithm used by that file: sha256 (default) or sha3-256
+#   checksumAlgo  algorithm used by that file: sha256 (default), sha3-256 or sha1
+#                 (sha1 only where upstream publishes nothing stronger; the pinned
+#                 SHA-256 still decides)
 #   checksumPinOnly  true if the checksum page only lists the latest release
 #                 (e.g. sqlite.org/download.html): checked by add-version.sh only
 #   noUpstreamVerification  reason, if upstream publishes no signature/checksum
@@ -192,22 +194,24 @@ if [[ -n "$SUM_URL" ]]; then
     sha3-256)
       O3="$(find_openssl3)" || die "OpenSSL 3 is required for SHA3-256 (brew install openssl@3)"
       SUM_ACTUAL="$("$O3" dgst -sha3-256 -r "$ARCHIVE" | awk '{print $1}')" ;;
+    sha1) SUM_ACTUAL="$(shasum -a 1 "$ARCHIVE" | awk '{print $1}')" ;;
     *) die "$SOURCES_JSON: unsupported checksumAlgo $SUM_ALGO" ;;
   esac
+  HASH_LEN=64; [[ "$SUM_ALGO" == "sha1" ]] && HASH_LEN=40
   SUM_FILE="$ARCHIVE.checksums"
   download "$SUM_URL" "$SUM_FILE"
   BASE="$(basename "$URL")"
   # Prefer the line that names our file ("<hash>  <file>", "<hash> *<file>",
   # "SHA256(<file>)= <hash>" or CSV "...,<dir>/<file>,<size>,<hash>"); fall back
   # to a file containing a single hash.
-  hashes_in() { awk '{ n = split($0, t, /[ \t,;()=*]+/); for (i = 1; i <= n; i++) if (length(t[i]) == 64 && t[i] ~ /^[0-9a-fA-F]+$/) print t[i] }'; }
+  hashes_in() { awk -v len="$HASH_LEN" '{ n = split($0, t, /[ \t,;()=*]+/); for (i = 1; i <= n; i++) if (length(t[i]) == len && t[i] ~ /^[0-9a-fA-F]+$/) print t[i] }'; }
   EXPECTED="$(awk -v f="$BASE" '{ n = split($0, t, /[ \t,;()=*]+/);
                 for (i = 1; i <= n; i++) { k = t[i]; if (k == f || substr(k, length(k) - length(f)) == "/" f) { print; next } } }' "$SUM_FILE" \
               | hashes_in | head -n1)"
   if [[ -z "$EXPECTED" && "$(hashes_in <"$SUM_FILE" | wc -l | tr -d ' ')" == "1" ]]; then
     EXPECTED="$(hashes_in <"$SUM_FILE")"
   fi
-  [[ -n "$EXPECTED" ]] || die "$NAME $VERSION: no SHA-256 for $BASE in $SUM_URL"
+  [[ -n "$EXPECTED" ]] || die "$NAME $VERSION: no $SUM_ALGO checksum for $BASE in $SUM_URL"
   EXPECTED="$(tr 'A-F' 'a-f' <<<"$EXPECTED")"
   if [[ "$EXPECTED" != "$SUM_ACTUAL" ]]; then
     die "$NAME $VERSION: official $SUM_ALGO checksum mismatch ($SUM_URL)

@@ -14,7 +14,7 @@ EXPECTED_VERSION="$(jq -r .upstreamVersion "$PKG/PACKAGE.json")"
 T="$(mktemp -d /tmp/bxs-mailpit.XXXXXX)"
 MP_PID=""
 cleanup() {
-  [[ -n "$MP_PID" ]] && kill "$MP_PID" 2>/dev/null || true
+  if [[ -n "$MP_PID" ]]; then kill "$MP_PID" 2>/dev/null || true; wait "$MP_PID" 2>/dev/null || true; fi
   rm -rf "$T"
 }
 trap cleanup EXIT
@@ -24,10 +24,11 @@ assert_contains "$V" "v$EXPECTED_VERSION" "mailpit version $EXPECTED_VERSION"
 
 HTTP_PORT="$(free_port)"
 SMTP_PORT="$(free_port)"
-clean_env "$MAILPIT" --listen "127.0.0.1:$HTTP_PORT" --smtp "127.0.0.1:$SMTP_PORT" \
+# env directly (not the clean_env function): in the background a function runs in a
+# subshell, and $! would name the subshell instead of Mailpit.
+env -i HOME="${HOME:-/tmp}" PATH=/usr/bin:/bin "$MAILPIT" --listen "127.0.0.1:$HTTP_PORT" --smtp "127.0.0.1:$SMTP_PORT" \
   --database "$T/mailpit.db" --disable-version-check >"$T/mailpit.log" 2>&1 &
 MP_PID=$!
-disown "$MP_PID" 2>/dev/null || true
 if ! wait_for_tcp "$SMTP_PORT" || ! wait_for_tcp "$HTTP_PORT"; then
   cat "$T/mailpit.log" >&2
   smoke_fail "mailpit did not start"

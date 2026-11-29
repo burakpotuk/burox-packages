@@ -1,0 +1,11 @@
+{
+  "name": "rustfs",
+  "kind": "binary",
+  "deps": [],
+  "builds": [
+    {
+      "version": "1.0.7",
+      "channel": "stable"
+    }
+  ]
+}

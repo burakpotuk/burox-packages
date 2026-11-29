@@ -1,0 +1,46 @@
+# Build and publish redis. Versions come from recipes/redis/versions.json.
+#  - Run by hand: Actions > build-redis > Run workflow
+#  - Automatic: when recipes/redis/versions.json changes on main
+#  - Pull requests: build + smoke test only, nothing is published
+name: build-redis
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Sürümler (boş = versions.json'daki hepsi; örn. 8.12.0)"
+        type: string
+        default: ""
+      force:
+        description: "Zaten yayınlanmış sürümü silip yeniden derle"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - recipes/redis/versions.json
+  pull_request:
+    paths:
+      - recipes/redis/**
+      - scripts/**
+      - .github/workflows/build-redis.yml
+      - .github/workflows/build-package.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-redis-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-package.yml
+    with:
+      package: redis
+      versions: ${{ inputs.versions || '' }}
+      force: ${{ inputs.force == true }}
+      publish: ${{ github.event_name != 'pull_request' }}
+    secrets: inherit

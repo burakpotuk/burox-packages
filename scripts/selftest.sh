@@ -93,6 +93,20 @@ ok "extraction strips the top-level directory"
 expect_fail "unpinned version is refused" env BUILD_ROOT="$TMP/build" \
   "$S/fetch-source.sh" "$TMP/sources-good.json" 2.0 "$TMP/x-none"
 
+# An official SHA-1 checksum file (memcached publishes nothing stronger) is checked too.
+SHA1="$(shasum -a 1 "$TMP/demo-1.0.tar.gz" | awk '{print $1}')"
+printf '%s  ./demo-1.0.tar.gz\n' "$SHA1" >"$TMP/demo-1.0.tar.gz.sha1"
+printf '%s  ./demo-1.0.tar.gz\n' "$(printf 'x' | shasum -a 1 | awk '{print $1}')" >"$TMP/demo-bad.sha1"
+for v in good bad; do
+  sums="file://$TMP/demo-1.0.tar.gz.sha1"; [[ "$v" == "bad" ]] && sums="file://$TMP/demo-bad.sha1"
+  jq -n --arg url "file://$TMP/demo-{version}.tar.gz" --arg sums "$sums" --arg sha "$GOOD" \
+    '{name: "demo", url: $url, checksumFile: $sums, checksumAlgo: "sha1", versions: {"1.0": $sha}}' >"$TMP/sources-sha1-$v.json"
+done
+expect_ok "matching official SHA-1 checksum file is accepted" env BUILD_ROOT="$TMP/build" \
+  "$S/fetch-source.sh" "$TMP/sources-sha1-good.json" 1.0 "$TMP/x-sha1"
+expect_fail "mismatching official SHA-1 checksum file is rejected" env BUILD_ROOT="$TMP/build" \
+  "$S/fetch-source.sh" "$TMP/sources-sha1-bad.json" 1.0 "$TMP/x-sha1-bad"
+
 # --- 3. verify-relocatable (macOS only) -------------------------------------------------
 if [[ "$(uname -s)" == "Darwin" ]]; then
   mkdir -p "$TMP/reloc/good/bin" "$TMP/reloc/bad/bin" "$TMP/reloc/lib"

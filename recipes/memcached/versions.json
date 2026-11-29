@@ -1,0 +1,13 @@
+{
+  "name": "memcached",
+  "kind": "source",
+  "deps": [
+    "libevent"
+  ],
+  "builds": [
+    {
+      "version": "1.6.45",
+      "channel": "stable"
+    }
+  ]
+}

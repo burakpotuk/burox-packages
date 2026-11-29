@@ -1,0 +1,8 @@
+{
+  "name": "meilisearch",
+  "url": "https://github.com/meilisearch/meilisearch/releases/download/v{version}/meilisearch-macos-apple-silicon",
+  "singleFile": "meilisearch",
+  "versions": {
+    "1.58.0": "9b700b556f33932d8960569e867e137eb4cbc657dd6ac0e0f59578d3cdb54bf4"
+  }
+}

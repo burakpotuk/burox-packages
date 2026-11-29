@@ -81,3 +81,21 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
 - Bilinen eksikler:
   - phpMyAdmin 5.2.3 resmi olarak PHP 8.4'ü desteklemiyor (çalışıyor, uyarı verebilir).
   - Adminer imza yayımlamıyor.
+
+## 08 (kısmi) — Ek servisler: Redis, Memcached, Meilisearch, RustFS (2026-11-29)
+- Kapsam: Burox Prompt 22 için kullanıcının seçimiyle yapıldı. MinIO yerine RustFS kullanıcı onaylı (ADR-012). Böylece Prompt 08'in tamamı yapılmış oldu.
+- Yapılanlar:
+  - Tarifler: `recipes/{redis,memcached,meilisearch,rustfs}` (+ dört iş akışı).
+  - Bağımlılık: `deps/libevent`.
+  - Anahtar: `keys/upstream/libevent.asc` (+ README tablosu).
+  - `fetch-source.sh`: SHA-1 sağlama dosyası (2 yeni öz-test, toplam 22).
+  - Mailpit smoke testi arka plandaki sunucuyu artık kapatıyor.
+- Doğrulananlar (yerel, Xcode 27):
+  - Dört paket tam smoke testten geçti; geride süreç kalmadı.
+  - `check-recipes`, `selftest` (22/22), shellcheck ve actionlint temiz.
+- Bilinen eksikler: Memcached'in yalnızca SHA-1'i var; ilk indirmede SHA-256 da sabitlendi.
+- Sonraki prompta notlar (Burox Prompt 22):
+  - Redis: `bin/redis-server <conf>`.
+  - Memcached: `bin/memcached -l 127.0.0.1 -p 11211 -U 0 -m <MB>`.
+  - Meilisearch: `MEILI_MASTER_KEY` ortamda; `--http-addr 127.0.0.1:7700 --db-path … --dump-dir … --snapshot-dir … --env development --no-analytics`; sağlık `/health`.
+  - RustFS: `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` ortamda; `server --address 127.0.0.1:9000 --console-enable --console-address 127.0.0.1:9001 <veri>`; sağlık `/health`, konsol `/rustfs/console/`; S3 path-style.

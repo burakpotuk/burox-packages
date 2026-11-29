@@ -1,0 +1,11 @@
+{
+  "name": "redis",
+  "kind": "source",
+  "deps": [],
+  "builds": [
+    {
+      "version": "8.12.0",
+      "channel": "stable"
+    }
+  ]
+}

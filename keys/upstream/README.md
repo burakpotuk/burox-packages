@@ -26,6 +26,7 @@ alınan anahtarlardan üretildi (2026-11-27).
 | `composer.asc` | `161DFBE342889F01DDAC4E61CBB3D576F2A0946F` | Packagist Conductors <contact@packagist.com> (Composer sürüm imzaları) | keyserver.ubuntu.com. Resmi sayfada parmak izi yok; imza getcomposer.org'un `.sha256sum` dosyasıyla da eşleşiyor (2026-11-29) |
 | `wp-cli.asc` | `63AF7AA15067C05616FDDD88A3A2E8F226F0BC06` | WP-CLI Releases <releases@wp-cli.org> | keyserver.ubuntu.com. İmza GitHub sürümündeki `.sha256` / `.sha512` dosyalarıyla da eşleşiyor (2026-11-29) |
 | `phpmyadmin.asc` | `3D06A59ECE730EB71B511C17CE752F178259BD92` | Isaac Bennetch (phpMyAdmin sürüm yöneticisi) | https://files.phpmyadmin.net/phpmyadmin.keyring (resmi anahtarlık, 2026-11-29) |
+| `libevent.asc` | `2133BC600AB133E1D826D173FE43009C4607B1FB` | Nick Mathewson (libevent'in yazarı; sürümler `6AFEE6D49E92B601` alt anahtarıyla imzalı) | keys.openpgp.org ve keyserver.ubuntu.com (aynı anahtar). libevent.org parmak izi yayımlamıyor; Tor Project'in resmi listesiyle karşılaştırıldı: https://support.torproject.org/little-t-tor/verify-little-t-tor/ (2026-11-29) |
 
 ## Yeni bir imzacı gelirse
 

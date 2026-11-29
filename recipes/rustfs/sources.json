@@ -1,0 +1,8 @@
+{
+  "name": "rustfs",
+  "url": "https://github.com/rustfs/rustfs/releases/download/{version}/rustfs-macos-aarch64-v{version}.zip",
+  "strip": 0,
+  "versions": {
+    "1.0.7": "4b8c7cf06c9b1c640bf48efdb92f0ab6857cac2836f591f3642c81d2d2f0813f"
+  }
+}
