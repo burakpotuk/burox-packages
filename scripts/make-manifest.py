@@ -39,6 +39,7 @@ ENTRY_KEYS = ("name", "channel", "version", "arch", "url", "sha256", "size", "mi
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VERSION_RE = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._+-]*$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+TEAM_RE = re.compile(r"^[A-Z0-9]{10}$")
 
 
 def fail(msg):
@@ -106,14 +107,20 @@ def validate_sidecar(sc, where):
     meta = sc.get("meta", {})
     if not isinstance(meta, dict):
         fail("%s: meta must be an object" % where)
+    if "signedBy" in sc and not (isinstance(sc["signedBy"], str) and TEAM_RE.match(sc["signedBy"])):
+        fail("%s: signedBy must be a Team ID" % where)
 
 
 def entry_from(sc, url):
-    return {
+    entry = {
         "name": sc["name"], "channel": sc["channel"], "version": sc["version"],
         "arch": sc["arch"], "url": url, "sha256": sc["sha256"], "size": sc["size"],
         "minMacOS": sc["minMacOS"], "meta": sc.get("meta", {}),
     }
+    # Developer ID team of the binaries (sign-package.sh); absent for packages built before signing.
+    if "signedBy" in sc:
+        entry["signedBy"] = sc["signedBy"]
+    return entry
 
 
 def from_github(repo):
@@ -242,7 +249,7 @@ def main():
     manifest = {
         "schemaVersion": SCHEMA_VERSION,
         "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "packages": [{k: e[k] for k in ENTRY_KEYS} for e in entries],
+        "packages": [{k: e[k] for k in ENTRY_KEYS + ("signedBy",) if k in e} for e in entries],
     }
     with open(args.out, "w") as fh:
         json.dump(manifest, fh, indent=2, ensure_ascii=False)
