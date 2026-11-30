@@ -12,6 +12,15 @@ GitHub mode (CI):
 Local mode (tests):
     make-manifest.py --local-dir out --base-url https://example.invalid/ --out manifest.json
 
+Pinning (Burox security audit F-13), both modes:
+    --previous prev/manifest.json   the last signed manifest, already verified
+    --fresh hashes/*.hash.json      what this run built and published (scripts/record-hash.sh)
+
+    A package the previous manifest lists must keep its sha256 and size unless
+    this run published it again; a package it doesn't list must come from this
+    run. So an archive replaced on GitHub (a leaked token, a compromised build
+    of another package, anyone with write access) is never signed.
+
 Exit status is non-zero on any inconsistency, so a broken release can never be
 signed into the manifest.
 """
@@ -162,12 +171,52 @@ def from_local(directory, base_url):
     return entries
 
 
+def package_key(e):
+    return (e["name"], e["version"], e["arch"])
+
+
+def pin(entries, previous, fresh):
+    """Refuses entries whose hash neither the previous signed manifest nor this run vouches for."""
+    old = {package_key(e): e for e in previous.get("packages", [])}
+    new = {package_key(r): r for r in fresh}
+    for e in entries:
+        key = package_key(e)
+        label = "%s %s (%s)" % key
+        if key in new:
+            if (new[key]["sha256"], new[key]["size"]) != (e["sha256"], e["size"]):
+                fail("%s on GitHub differs from what this run published" % label)
+        elif key in old:
+            if (old[key]["sha256"], old[key]["size"]) != (e["sha256"], e["size"]):
+                fail("%s changed on GitHub since it was signed and this run didn't publish it" % label)
+        else:
+            fail("%s is on GitHub but was neither signed before nor published by this run" % label)
+    unused = sorted(set(new) - {package_key(e) for e in entries})
+    if unused:
+        fail("published by this run but missing on GitHub: %s" % ", ".join("%s %s (%s)" % k for k in unused))
+
+
+def load_fresh(paths):
+    records = []
+    for path in paths:
+        with open(path) as fh:
+            rec = json.load(fh)
+        for k in ("name", "version", "arch", "sha256", "size"):
+            if k not in rec:
+                fail("%s: missing '%s'" % (path, k))
+        if not SHA_RE.match(rec["sha256"]) or not isinstance(rec["size"], int):
+            fail("%s: invalid hash record" % path)
+        records.append(rec)
+    return records
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", help="OWNER/NAME (GitHub mode)")
     ap.add_argument("--local-dir", help="directory with *.package.json sidecars (local mode)")
     ap.add_argument("--base-url", default="https://example.invalid/", help="URL prefix in local mode")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--previous", help="the last signed manifest (verified); its packages may not change")
+    ap.add_argument("--fresh", nargs="*", default=[], help="hash records of packages this run published")
     args = ap.parse_args()
 
     if bool(args.repo) == bool(args.local_dir):
@@ -181,6 +230,14 @@ def main():
             fail("duplicate package %s %s %s" % key)
         seen.add(key)
     entries.sort(key=lambda e: (e["name"], e["channel"], version_key(e["version"])))
+
+    if args.previous:
+        with open(args.previous) as fh:
+            pin(entries, json.load(fh), load_fresh(args.fresh))
+    elif args.fresh:
+        fail("--fresh needs --previous")
+    else:
+        warn("no previous manifest: hashes are not pinned (first run only)")
 
     manifest = {
         "schemaVersion": SCHEMA_VERSION,

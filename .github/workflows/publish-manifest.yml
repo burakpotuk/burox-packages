@@ -3,6 +3,11 @@
 # manifest.json.sig on the fixed "manifest" release:
 #   https://github.com/<owner>/<repo>/releases/download/manifest/manifest.json
 # Runs after every package build and can be started by hand.
+#
+# Burox security audit F-13: the job runs in the "manifest-signing" environment
+# (required reviewers; the signing key is an environment secret there), and
+# signs only hashes the previous signed manifest or this run's publish jobs
+# vouch for (make-manifest.py --previous/--fresh). See docs/SIGNING.md.
 name: publish-manifest
 
 on:
@@ -17,6 +22,7 @@ jobs:
     name: sign and publish manifest
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: manifest-signing
     concurrency:
       group: publish-manifest
       cancel-in-progress: false
@@ -28,10 +34,41 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Previous signed manifest
+        id: previous
+        run: |
+          mkdir -p "$RUNNER_TEMP/prev"
+          if gh release download manifest -p manifest.json -p manifest.json.sig -D "$RUNNER_TEMP/prev"; then
+            scripts/verify-manifest.sh "$RUNNER_TEMP/prev/manifest.json"
+            echo "path=$RUNNER_TEMP/prev/manifest.json" >>"$GITHUB_OUTPUT"
+          elif gh release view manifest >/dev/null 2>&1; then
+            echo "::error::the manifest release exists but its files could not be downloaded"
+            exit 1
+          else
+            echo "::warning::no manifest release yet: this first manifest is not pinned"
+          fi
+
+      - name: Hashes this run published
+        # Absent when the workflow is started by hand: then nothing may change.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: hash-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/hashes
+
       - name: Generate manifest.json from releases
+        env:
+          PREVIOUS: ${{ steps.previous.outputs.path }}
         run: |
           mkdir -p out
-          python3 scripts/make-manifest.py --repo "$GH_REPO" --out out/manifest.json
+          args=()
+          if [ -n "$PREVIOUS" ]; then
+            args+=(--previous "$PREVIOUS" --fresh)
+            shopt -s nullglob
+            args+=("$RUNNER_TEMP"/hashes/*.hash.json)
+          fi
+          python3 scripts/make-manifest.py --repo "$GH_REPO" --out out/manifest.json "${args[@]}"
 
       - name: Sign (Ed25519)
         env:
