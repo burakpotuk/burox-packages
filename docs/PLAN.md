@@ -178,11 +178,12 @@ SPM bağımlılıkları (yalnızca bunlar; yenisi gerekirse `DECISIONS.md`'ye ge
 
 | Paket | Kaynak | Sürümler |
 |---|---|---|
-| PHP (+ shared: opcache, xdebug, redis, igbinary, apcu, memcached) | kaynaktan derleme | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 ve sonrası (her dalın son yaması) |
+| PHP (+ shared: opcache, xdebug, redis, igbinary, apcu, memcached; yerleşik pgsql + pdo_pgsql, statik libpq) | kaynaktan derleme | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 ve sonrası (her dalın son yaması) |
 | Nginx (ssl, http_v2, realip, sub, auth_request, stub_status) | kaynaktan | güncel stable |
 | Apache httpd (event MPM; rewrite, headers, proxy, proxy_fcgi, remoteip, setenvif, expires, deflate) | kaynaktan | güncel 2.4.x |
 | MariaDB | kaynaktan (resmi macOS binary'si yok) | aktif LTS dalları |
 | MySQL | Oracle'ın resmi macOS arm64 tarball'ı, yeniden paketlenir | 8.0 (eski projeler için), 8.4 LTS, güncel |
+| PostgreSQL (+ contrib eklentileri) | kaynaktan; statik OpenSSL ve libpq (ADR-013) | desteklenen ana sürümler: 15, 16, 17, 18, 19 |
 | Mailpit, cloudflared, lego, Meilisearch | resmi sürüm binary'leri, checksum doğrulanarak yeniden paketlenir (cloudflared upstream gereği macOS 15+) | güncel |
 | Redis, Memcached | kaynaktan | güncel |
 | MinIO | dağıtım politikası değişti; kaynaktan derleme veya alternatif — prompt 08'de karar | — |
@@ -397,4 +398,4 @@ Helper başka hiçbir işlem yapmaz; shell çağırmaz (`/sbin/pfctl` gibi sabit
 
 ## 7. Sonraki sürüm fikirleri (v1 dışında)
 
-Sürükle-bırak site ekleme · Node/Vite dev sunucusu için "proxy site" tipi (HMR websockets dahil) · PostgreSQL · canlıdan DB çekme + anonimleştirme (SSH) · HTTP istek denetçisi · SPX profiler entegrasyonu · ekipçe paylaşılan ön ayar paketleri · Valkey.
+Sürükle-bırak site ekleme · Node/Vite dev sunucusu için "proxy site" tipi (HMR websockets dahil) · canlıdan DB çekme + anonimleştirme (SSH) · HTTP istek denetçisi · SPX profiler entegrasyonu · ekipçe paylaşılan ön ayar paketleri · Valkey.

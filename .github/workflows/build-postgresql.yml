@@ -1,0 +1,49 @@
+# Build and publish postgresql. Versions come from recipes/postgresql/versions.json.
+#  - Run by hand: Actions > build-postgresql > Run workflow
+#  - Automatic: when recipes/postgresql/versions.json changes on main
+#  - Pull requests: build + smoke test only, nothing is published
+name: build-postgresql
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Sürümler (boş = versions.json'daki hepsi; örn. 18.7)"
+        type: string
+        default: ""
+      force:
+        description: "Zaten yayınlanmış sürümü silip yeniden derle"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - recipes/postgresql/versions.json
+  pull_request:
+    paths:
+      - recipes/postgresql/**
+      - deps/openssl/**
+      - deps/zlib/**
+      - deps/libpq/combine-libpq.sh
+      - scripts/**
+      - .github/workflows/build-postgresql.yml
+      - .github/workflows/build-package.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-postgresql-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-package.yml
+    with:
+      package: postgresql
+      versions: ${{ inputs.versions || '' }}
+      force: ${{ inputs.force == true }}
+      publish: ${{ github.event_name != 'pull_request' }}
+    secrets: inherit

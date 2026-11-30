@@ -1,0 +1,30 @@
+{
+  "name": "postgresql",
+  "kind": "source",
+  "deps": [
+    "openssl",
+    "zlib"
+  ],
+  "builds": [
+    {
+      "version": "15.20",
+      "channel": "15"
+    },
+    {
+      "version": "16.16",
+      "channel": "16"
+    },
+    {
+      "version": "17.12",
+      "channel": "17"
+    },
+    {
+      "version": "18.7",
+      "channel": "18"
+    },
+    {
+      "version": "19.0",
+      "channel": "19"
+    }
+  ]
+}

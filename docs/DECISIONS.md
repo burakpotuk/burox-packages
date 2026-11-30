@@ -200,3 +200,45 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
   - Dördü yerelde (Xcode 27) paketlendi; taşınabilirlik denetiminden ve smoke testlerinden geçti.
   - Redis ve Memcached yalnızca `libSystem`'e bağlı, minos 14.0. Meilisearch ve RustFS yalnızca sistem çerçevelerine bağlı, minos 11.0.
   - Arşivler (xz): Meilisearch ~58 MB, RustFS ~55 MB.
+
+## ADR-013: PostgreSQL paketleri ve PHP'de pgsql / pdo_pgsql (2026-12-01, Burox özellik önerisi 3.2)
+- Bağlam: Burox'a PostgreSQL ekleniyor (MariaDB/MySQL gibi sürüm başına örnek, yedek, snapshot, site kullanıcısı). Kullanıcı kararları: PHP paketleri de PostgreSQL eklentileriyle yeniden derlenir; paketler PR → CI → `main` yoluyla yayımlanır.
+- Karar:
+  - **PostgreSQL (kaynaktan):**
+    - Dallar 15.20, 16.16, 17.12, 18.7, 19.0 (desteklenen ana sürümler; 14 Kasım 2026'da EOL oldu). Kanal ana sürüm (`15` … `19`).
+    - Doğrulama: sabitlenmiş SHA-256 + ftp.postgresql.org'un resmi `.sha256` dosyası. PostgreSQL kaynak arşivlerini GPG ile imzalamıyor.
+    - OpenSSL 3 ve zlib `deps/`'ten statik; psql için macOS'un libedit'i; `uuid-ossp` için libSystem'in UUID API'si (`--with-uuid=e2fs`). Kapalı: ICU, LLVM JIT, Perl/Python/Tcl, LDAP, GSSAPI, PAM, Bonjour, libxml, lz4, zstd, libcurl (OAuth).
+    - `make world-bin`: sunucu, istemci araçları ve contrib eklentilerinin hepsi. ECPG (gömülü SQL; kütüphaneleri dylib) paketlenmez.
+    - Derleme öneki `/opt/burox/pg` hiç var olmaz: PostgreSQL `share/postgresql` ve `lib/postgresql`'i kendi konumuna göre bulur. Önekte "postgres"/"pgsql" olmadığı için klasik düzen oluşur.
+  - **Statik libpq (birleştirilmiş nesne):**
+    - Upstream bütün istemci programlarını (psql, pg_dump, initdb, …) ve istemci içeren sunucu modüllerini (dblink, postgres_fdw, libpqwalreceiver) `libpq.dylib`'e bağlıyor. Paket kuralı yalnızca `/usr/lib` ve `/System`.
+    - İlk deneme `libpq.a` ile yapıldı ve iki sorun çıktı:
+      - Programlar libpgcommon'un ön yüz sürümünü (`pg_char_to_encoding_private`), `libpq.a` ise "shlib" sürümünü (`pg_char_to_encoding`) istiyor. İkisi birlikte bağlanınca `encnames.o` iki kez geliyor: yinelenen semboller.
+      - Sunucunun yüklediği modülde `-bundle_loader` arşivlerden önce geliyor; statik libpq'nun src/common çağrıları sunucunun kendi (backend) kopyalarına bağlanıyordu. Bunu küçük bir denemeyle doğruladık.
+    - Çözüm (`deps/libpq/combine-libpq.sh`): `libpq.a` ve gerçekten gereken libpgcommon_shlib/libpgport_shlib üyeleri `ld -r -exported_symbols_list exports.txt` ile tek nesneye bağlanır. Yalnızca libpq API'si (210 sembol) global kalır; yardımcılar yerel olur, tıpkı `libpq.dylib`'in içindeki gibi. OpenSSL tanımsız kalır.
+    - Derlemede `libpq` make değişkeni bu nesneyi gösterir. Programlar ve modüller çakışmadan bağlanır. Sunucu modüllerinde libpq sunucunun OpenSSL'ini kullanır (süreçte tek OpenSSL kopyası).
+    - Upstream'in `libpq-refs-stamp` denetimi `libpq.dylib`'de statik OpenSSL'in `atexit`/`pthread_exit` çağrılarını görüp duruyordu. O dylib hiç kullanılmadığı için bu adım kapatıldı; aynı "exit() yok" denetimi birleştirilmiş nesnede yapılır.
+    - Paket hiçbir PostgreSQL dylib'i içermiyor; `bundledLibraries` gerekmedi.
+  - **Smoke test (Burox'un çalıştırma biçimiyle):**
+    - `initdb --auth=scram-sha-256 --username=postgres --pwfile` (17+: `--locale-provider=builtin --builtin-locale=C.UTF-8`; 15–16: `--locale=C --lc-ctype=en_US.UTF-8`).
+    - Yapılandırma ayrı klasörde (`data_directory`, `hba_file`, `ident_file`). `include_if_exists = '99-user.conf'`, `postgres -C` ile okunuyor. Yalnızca 127.0.0.1, 0700 soket.
+    - Şifresiz giriş reddediliyor; SCRAM ile soketten ve TCP'den giriş çalışıyor; yanlış şifre reddediliyor.
+    - 15 contrib eklentisi, önceden yüklenen `pg_stat_statements`, dblink ve postgres_fdw (statik libpq sunucu içinde).
+    - Türkçe büyük/küçük harf ve citext, `pg_dump` → `psql` geri yükleme (sahiplik dahil).
+    - **psql kısıtlı modu:** `\restrict <anahtar>` ile başlayan girdide `\!` çalışmıyor, dosya oluşmuyor. Burox güvenilmeyen SQL'i (içe aktarılan dump'lar) bu modla verebilir.
+    - SIGINT ile hızlı kapanış.
+  - **PHP:**
+    - `pgsql` ve `pdo_pgsql` **yerleşik** (pdo_mysql gibi): uygulamada açma/kapama gerekmez.
+    - `deps/libpq` (OpenSSL 3) ve `deps/libpq-legacy` (OpenSSL 1.1.1, PHP 7.4/8.0) yalnızca istemci tarafını kurar: tek nesneli `libpq.a`, istemci başlıkları, `libpq.pc` (Requires.private: libssl, libcrypto) ve `pg_config`. PHP 8.4 öncesi configure `pg_config`'e soruyor. İki klasördeki betikler aynıdır (`recipes/php/build.sh` denetler); ayrı klasör ayrı önbellek anahtarı demek. `scripts/` değiştirilmedi: oradaki bir değişiklik PR'da bütün paketleri yeniden derletirdi.
+    - libpq 18.7 (en yeni kararlı istemci; 9.x'ten 19'a kadar sunuculara bağlanır).
+    - Yayınlanmış PHP sürümleri (8.1–8.6) `"revision": 1` ile yeniden yayımlanır: yayın sürümü `8.4.28_1` (ADR-005). Uygulamanın `PackageVersion.isNewer` karşılaştırması `8.4.28_1`'i `8.4.28`'den yeni sayar; kanal ve `etc/php/<dal>` aynı kalır.
+    - 7.4 ve 8.0 hiç yayımlanmamıştı (CI'da ICU ≥ 75'in C++17 isteği yüzünden düşüyordu). `main`'de commit edilmemiş kalan düzeltme PHP tarifine alındı: configure'dan sonra Makefile'da `-std=c++11/0x → c++17`, ayrıca `-Wl,-no_deduplicate` (Apple bağlayıcısının küçük configure test programlarını SIGILL ile bozması; PHP 7.4'te "GD build test failed"). İkisi de yalnızca PHP tarifinde, `build-env.sh`'e dokunulmadı; böylece bütün bağımlılık önbellekleri geçerli kaldı.
+    - Smoke test: `php -m`'de pgsql ve pdo_pgsql; `php --ri pgsql` libpq sürümünü gösteriyor; libpq eksik soketi doğru raporluyor. Bu deponun imzalı manifestinde (ya da `BUROX_SMOKE_POSTGRES` ile verilen pakette) PostgreSQL varsa: PDO ile TCP + SCRAM, `pg_connect` ile soket, Türkçe satır, yanlış şifre reddi. Yoksa test bunu atladığını yazar.
+- Sonuçlar / riskler:
+  - Arşiv yaklaşık 12–13 MB (xz), açılınca ~155 MB. Statik OpenSSL her programda ayrı kopya.
+  - ICU yok: `CREATE COLLATION … (provider = icu)` kullanan dump'lar geri yüklenmez. 17+ `builtin` C.UTF-8 harf dönüşümü Unicode'a göre; 15–16'da LC_CTYPE en_US.UTF-8.
+  - Burox için notlar:
+    - Sunucu `postgres -D <config klasörü>` ile başlar; `data_directory` config'te. Durdurma SIGINT (hızlı), yeniden yükleme SIGHUP.
+    - `postgres -D <config> -C <param>` veri klasörü olmadan (hatta klasör yokken) çalışır. Sözdizimi hatası, bilinmeyen parametre, geçersiz ya da aralık dışı değer çıkış kodu 1 ve dosya/satırlı `LOG:` satırı verir. Noktalı özel parametreler (`myapp.x`) kabul edilir.
+    - `-C` sonucu etkin değerdir; `99-user.conf` `listen_addresses = '*'` yazarsa `-C listen_addresses` `*` döner. Uygulama bu anahtarları reddetmeli ya da `-C` ile denetlemeli. `postgresql.auto.conf` (ALTER SYSTEM) de okunur; 17+ `allow_alter_system = off`.
+    - `pg_dump` düz çıktısı `\restrict` / `\unrestrict` satırları içerir; aynı paketin psql'i ile geri yüklenmeli.
