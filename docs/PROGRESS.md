@@ -99,3 +99,21 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
   - Memcached: `bin/memcached -l 127.0.0.1 -p 11211 -U 0 -m <MB>`.
   - Meilisearch: `MEILI_MASTER_KEY` ortamda; `--http-addr 127.0.0.1:7700 --db-path … --dump-dir … --snapshot-dir … --env development --no-analytics`; sağlık `/health`.
   - RustFS: `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` ortamda; `server --address 127.0.0.1:9000 --console-enable --console-address 127.0.0.1:9001 <veri>`; sağlık `/health`, konsol `/rustfs/console/`; S3 path-style.
+
+## Burox 3.2 — PostgreSQL paketleri ve PHP'de pgsql / pdo_pgsql (2026-12-01)
+- Kapsam: Burox özellik önerisi 3.2 (PostgreSQL) için kullanıcının seçimiyle Burox oturumunda yapıldı. Kararlar ADR-013'te.
+- Yapılanlar:
+  - `recipes/postgresql` (15.20, 16.16, 17.12, 18.7, 19.0) ve `build-postgresql.yml`.
+  - `deps/libpq` ve `deps/libpq-legacy` (OpenSSL 1.1.1; PHP 7.4/8.0): tek nesneli statik libpq, istemci başlıkları, `libpq.pc`, `pg_config`.
+  - `deps/libpq/combine-libpq.sh`: libpq'yu yalnızca API'si global kalacak şekilde tek nesneye bağlar. PostgreSQL programları, sunucu modülleri (dblink, postgres_fdw, libpqwalreceiver) ve PHP bunu kullanır.
+  - PHP: `pgsql` ve `pdo_pgsql` yerleşik; yayınlanmış 8.1–8.6 `"revision": 1` (`8.x.y_1`). 7.4/8.0'ın hiç yayımlanmamasına yol açan C++17 ve bağlayıcı sorunlarının düzeltmeleri PHP tarifine alındı.
+  - Smoke testleri: PostgreSQL için 26 kontrol (ADR-013); PHP'ye pgsql/pdo_pgsql kontrolleri ve gerçek bir PostgreSQL'e bağlanma.
+  - `scripts/` değiştirilmedi (PR'da bütün paketler yeniden derlenmesin diye).
+- Doğrulananlar (yerel, Xcode 27):
+  - PostgreSQL 15.20, 16.16, 17.12, 18.7, 19.0: `verify-relocatable` (114 Mach-O, yalnızca `/usr/lib`), `verify-plugin-symbols` ve 26 kontrollü smoke testi geçti. Arşivler ~12,5 MB.
+  - PHP 8.4.28_1: tam smoke testi; pgsql libpq 18.7'yi gösteriyor, PDO ile TCP + SCRAM ve `pg_connect` ile soket, yerel PostgreSQL 18.7 paketine karşı.
+  - `check-recipes`, `selftest` (22/22), shellcheck ve actionlint temiz.
+- Bilinen eksikler:
+  - ICU yok (ICU sağlayıcılı collation'lar). ECPG paketlenmedi.
+  - PostgreSQL kaynak arşivlerinin GPG imzası yok; resmi `.sha256` + sabit SHA-256.
+- Sonraki prompta notlar (Burox): ADR-013'ün "Burox için notlar" kısmı (başlatma, `-C` ile config testi, `\restrict`, `allow_alter_system`).
