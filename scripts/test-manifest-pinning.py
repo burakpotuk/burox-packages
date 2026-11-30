@@ -86,6 +86,18 @@ def main():
 
         code, err = run(pkgs, os.path.join(tmp, "u.json"), "--fresh", record)
         expect("--fresh without --previous is refused", code != 0, err)
+
+        # Signed packages carry their team into the manifest; a malformed team is refused.
+        sidecar_path = os.path.join(pkgs, "redis-8.12.0-macos-arm64.package.json")
+        sidecar = json.load(open(sidecar_path))
+        write(sidecar_path, dict(sidecar, signedBy="ABCDE12345"))
+        out = os.path.join(tmp, "signed.json")
+        code, err = run(pkgs, out, "--previous", first, "--fresh", record)
+        signed = [p.get("signedBy") for p in json.load(open(out))["packages"] if p["name"] == "redis"] if code == 0 else []
+        expect("signedBy reaches the manifest", signed == ["ABCDE12345"], err)
+        write(sidecar_path, dict(sidecar, signedBy="not a team"))
+        code, err = run(pkgs, os.path.join(tmp, "t.json"), "--previous", first, "--fresh", record)
+        expect("a malformed signedBy is refused", code != 0 and "signedBy" in err, err)
         del nginx
 
     if failures:

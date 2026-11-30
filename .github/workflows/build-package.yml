@@ -141,12 +141,129 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # Developer ID signing (Burox prompt 31, docs/SIGNING.md). Only our scripts and codesign run here, with the
+  # certificate from the "package-signing" environment in a throwaway keychain. Without the secrets the build passes
+  # through unsigned and the manifest says nothing about a signature.
+  sign:
+    name: sign ${{ inputs.package }} ${{ matrix.published }}
+    needs: [plan, build]
+    if: inputs.publish && !cancelled() && needs.plan.outputs.count != '0'
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: package-signing
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PKG: ${{ inputs.package }}
+      VERSION: ${{ matrix.version }}
+      HAS_SIGNING: ${{ secrets.DEVELOPER_ID_P12 != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.package }}-${{ matrix.published }}
+          path: out/
+
+      - name: Temporary keychain with the Developer ID certificate
+        if: env.HAS_SIGNING == 'true'
+        env:
+          P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/developer-id.p12"
+          security import "$RUNNER_TEMP/developer-id.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # shellcheck disable=SC2046 # the existing list, one path per word
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+
+      - name: Sign
+        if: env.HAS_SIGNING == 'true'
+        env:
+          SIGNING_IDENTITY: Developer ID Application
+          SIGNING_TEAM: ${{ vars.SIGNING_TEAM }}
+        run: scripts/sign-package.sh "$PKG" "$VERSION"
+
+      - name: Unsigned
+        if: env.HAS_SIGNING != 'true'
+        run: echo "::warning::no Developer ID secrets in the package-signing environment; $PKG $VERSION stays unsigned"
+
+      - name: Upload the signed output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.package }}-${{ matrix.published }}-signed
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove the keychain
+        if: always() && env.HAS_SIGNING == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+  # The smoke test again, on the archive that will be published: signing changed its binaries (Hardened Runtime,
+  # entitlements). Third-party code runs here, so this job has no secrets and only a read token.
+  verify:
+    name: verify ${{ inputs.package }} ${{ matrix.published }}
+    needs: [plan, sign]
+    if: inputs.publish && !cancelled() && needs.plan.outputs.count != '0'
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PKG: ${{ inputs.package }}
+      VERSION: ${{ matrix.version }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the signed output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.package }}-${{ matrix.published }}-signed
+          path: out/
+
+      - name: Tools
+        run: |
+          missing=()
+          command -v jq >/dev/null || missing+=(jq)
+          command -v xz >/dev/null || missing+=(xz)
+          if [ ${#missing[@]} -gt 0 ]; then brew install "${missing[@]}"; fi
+
+      - name: Smoke test the signed archive
+        run: scripts/smoke-package.sh "$PKG" "$VERSION"
+
+      - name: Upload the verified output
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.package }}-${{ matrix.published }}-verified
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
   # Uploads what the build produced. Runs no third-party code: it only checks the archive against its sidecar,
   # publishes the release, and records the archive's hash for the manifest job (the manifest signs only hashes
   # this run produced, or that were signed before).
   publish:
     name: publish ${{ inputs.package }} ${{ matrix.published }}
-    needs: [plan, build]
+    needs: [plan, verify]
     if: inputs.publish && !cancelled() && needs.plan.outputs.count != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -165,10 +282,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download build output
+      - name: Download the verified output
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.package }}-${{ matrix.published }}
+          name: ${{ inputs.package }}-${{ matrix.published }}-verified
           path: out/
 
       - name: Publish GitHub Release

@@ -1,0 +1,4 @@
+# sign-package.sh: <glob relative to the package root> <entitlements plist in this folder>
+bin/php entitlements.plist
+bin/php-cgi entitlements.plist
+sbin/php-fpm entitlements.plist
