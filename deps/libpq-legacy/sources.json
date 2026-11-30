@@ -1,0 +1,15 @@
+{
+  "name": "libpq-legacy",
+  "version": "18.7",
+  "url": "https://ftp.postgresql.org/pub/source/v{version}/postgresql-{version}.tar.bz2",
+  "checksumFile": "{url}.sha256",
+  "license": [
+    "COPYRIGHT"
+  ],
+  "requires": [
+    "openssl11"
+  ],
+  "versions": {
+    "18.7": "441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd"
+  }
+}

@@ -8,6 +8,9 @@ set -euo pipefail
 #  - php-fpm -t, then FPM on a unix socket answers a FastCGI request
 #  - mini tests: openssl, pdo_sqlite, mbstring, intl (tr_TR), gd (PNG), curl to
 #    https://example.com with an explicit CA bundle, zip, sodium, xsl, gmp
+#  - pgsql + pdo_pgsql (static libpq): against a real PostgreSQL server from
+#    $BUROX_SMOKE_POSTGRES (an unpacked postgresql package) or this repository's
+#    signed manifest; without either, only the libpq client side is checked
 
 # shellcheck source=../../scripts/lib/smoke.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/smoke.sh"
@@ -23,8 +26,10 @@ VERSION="$(jq -r .upstreamVersion "$PKG/PACKAGE.json")"
 php() { clean_env "$PHP" -n -d "extension_dir=$EXT" "$@"; }
 
 T="$(mktemp -d /tmp/bxs-php.XXXXXX)"
+PG_PID=""
 cleanup() {
   [[ -f "$T/fpm.pid" ]] && kill -QUIT "$(cat "$T/fpm.pid")" 2>/dev/null || true
+  if [[ -n "$PG_PID" ]]; then kill -INT "$PG_PID" 2>/dev/null || true; wait "$PG_PID" 2>/dev/null || true; fi
   sleep 0.3
   rm -rf "$T"
 }
@@ -36,7 +41,7 @@ assert_contains "$V" "PHP $VERSION" "php -v reports $VERSION"
 # --- built-in extensions ---------------------------------------------------------------
 EXPECTED_BUILTIN=(bcmath bz2 calendar ctype curl date dom exif fileinfo filter ftp gd gettext gmp hash
                   iconv intl json libxml mbstring mysqli mysqlnd openssl pcntl pcre pdo pdo_mysql
-                  pdo_sqlite phar posix random readline reflection session simplexml soap sockets
+                  pdo_pgsql pdo_sqlite pgsql phar posix random readline reflection session simplexml soap sockets
                   sodium spl sqlite3 standard tokenizer xml xmlreader xmlwriter xsl zip zlib)
 MODS="$(php -m | tr '[:upper:]' '[:lower:]')"
 for m in "${EXPECTED_BUILTIN[@]}"; do
@@ -120,6 +125,68 @@ R="$(php -d extension="$EXT/igbinary.so" -d extension="$EXT/redis.so" -r 'echo i
 assert_contains "$R" "ok|redis-igbinary|redis-zstd" "igbinary + redis (igbinary, zstd)"
 R="$(php -d extension="$EXT/igbinary.so" -d extension="$EXT/memcached.so" -r 'echo Memcached::HAVE_IGBINARY ? "mc-igbinary" : "no", "|", Memcached::HAVE_JSON ? "mc-json" : "no";')"
 assert_contains "$R" "mc-igbinary|mc-json" "memcached (igbinary, json)"
+
+# fetch_package <name> <dir>: the newest <name> package of this repository's
+# signed manifest (signature and SHA-256 checked like the app does), unpacked into
+# <dir>. Returns 1 when the manifest has no such package yet.
+fetch_package() {
+  local name="$1" dir="$2" repo="${GITHUB_REPOSITORY:-burakpotuk/burox-packages}" base entry url sha
+  base="https://github.com/$repo/releases/download/manifest"
+  mkdir -p "$dir"
+  curl -fsSL --retry 3 -o "$dir/manifest.json" "$base/manifest.json" || smoke_fail "manifest download"
+  curl -fsSL --retry 3 -o "$dir/manifest.json.sig" "$base/manifest.json.sig" || smoke_fail "manifest signature download"
+  "$HERE/../../scripts/verify-manifest.sh" "$dir/manifest.json" >/dev/null 2>&1 || smoke_fail "manifest signature does not verify"
+  entry="$(jq -c --arg n "$name" '[.packages[] | select(.name == $n)] | last' "$dir/manifest.json")"
+  [[ "$entry" != "null" ]] || return 1
+  url="$(jq -r .url <<<"$entry")"
+  sha="$(jq -r .sha256 <<<"$entry")"
+  curl -fsSL --retry 3 -o "$dir/package.tar.xz" "$url" || smoke_fail "$name download"
+  [[ "$(shasum -a 256 "$dir/package.tar.xz" | awk '{print $1}')" == "$sha" ]] || smoke_fail "$name archive SHA-256 mismatch"
+  tar -xf "$dir/package.tar.xz" -C "$dir"
+  rm -f "$dir/package.tar.xz"
+}
+
+# --- PostgreSQL: pgsql + pdo_pgsql with the static libpq --------------------------------
+LIBPQ_VERSION="$(jq -r '[.dependencies[] | select(.name | startswith("libpq"))][0].version' "$PKG/PACKAGE.json")"
+# "PostgreSQL(libpq) Version" before 8.0, "PostgreSQL (libpq) Version" after.
+R="$(php --ri pgsql | grep -E 'PostgreSQL ?\(libpq\) Version')"
+assert_contains "$R" "=> $LIBPQ_VERSION" "pgsql uses the static libpq $LIBPQ_VERSION"
+R="$(php -r 'echo implode(",", PDO::getAvailableDrivers());')"
+assert_contains "$R" "pgsql" "PDO driver pgsql"
+R="$(php -r 'try { new PDO("pgsql:host=/tmp/bxs-no-such-dir;port=1;dbname=x", "u", "p"); echo "connected?"; } catch (PDOException $e) { echo $e->getMessage(); }')"
+assert_contains "$R" "/tmp/bxs-no-such-dir/.s.PGSQL.1" "libpq reports a missing socket"
+
+PGPKG="${BUROX_SMOKE_POSTGRES:-}"
+if [[ -z "$PGPKG" ]] && fetch_package postgresql "$T/pgpkg"; then PGPKG="$T/pgpkg"; fi
+if [[ -n "$PGPKG" ]]; then
+  PGB="$PGPKG/bin"
+  PGPORT="$(free_port)"
+  ( umask 077; printf 'Sm0kePgPassw0rd\n' >"$T/pgpw" )
+  clean_env "$PGB/initdb" -D "$T/pgdata" --encoding=UTF8 --locale=C --auth=scram-sha-256 --username=postgres \
+    --pwfile="$T/pgpw" --no-instructions >"$T/initdb.log" 2>&1 || { cat "$T/initdb.log" >&2; smoke_fail "initdb"; }
+  env -i HOME=/tmp PATH=/usr/bin:/bin "$PGB/postgres" -D "$T/pgdata" -c listen_addresses=127.0.0.1 -c port="$PGPORT" \
+    -c unix_socket_directories="$T" >"$T/pg.log" 2>&1 &
+  PG_PID=$!
+  for _ in $(seq 1 150); do clean_env "$PGB/pg_isready" -q -h "$T" -p "$PGPORT" && break; sleep 0.2; done
+  clean_env "$PGB/pg_isready" -q -h "$T" -p "$PGPORT" || { cat "$T/pg.log" >&2; smoke_fail "postgres did not start"; }
+  R="$(php -r '
+    $tcp = new PDO("pgsql:host=127.0.0.1;port=" . $argv[1] . ";dbname=postgres", "postgres", "Sm0kePgPassw0rd",
+                   [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $tcp->exec("CREATE TABLE t (id serial PRIMARY KEY, name text)");
+    $st = $tcp->prepare("INSERT INTO t (name) VALUES (?) RETURNING id");
+    $st->execute(["Ğüşıöç İstanbul"]);
+    $id = $st->fetchColumn();
+    $c = pg_connect("host=" . $argv[2] . " port=" . $argv[1] . " dbname=postgres user=postgres password=Sm0kePgPassw0rd");
+    $r = pg_query_params($c, "SELECT name FROM t WHERE id = $1", [$id]);
+    echo pg_fetch_result($r, 0, 0), "|", $tcp->getAttribute(PDO::ATTR_DRIVER_NAME), "|", pg_parameter_status($c, "server_encoding");
+  ' "$PGPORT" "$T")"
+  assert_contains "$R" "Ğüşıöç İstanbul|pgsql|UTF8" "pdo_pgsql (TCP, SCRAM) and pgsql (socket) against PostgreSQL"
+  R="$(php -r 'try { new PDO("pgsql:host=127.0.0.1;port=" . $argv[1] . ";dbname=postgres", "postgres", "wrong"); echo "accepted"; } catch (PDOException $e) { echo $e->getMessage(); }' "$PGPORT")"
+  assert_contains "$R" "password authentication failed" "wrong password refused"
+  kill -INT "$PG_PID"; wait "$PG_PID" 2>/dev/null || true; PG_PID=""
+else
+  echo "smoke skip: no postgresql package in the manifest yet; only the libpq client side was checked" >&2
+fi
 
 # --- php-fpm ----------------------------------------------------------------------------
 mkdir -p "$T/www"
