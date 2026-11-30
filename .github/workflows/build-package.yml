@@ -23,8 +23,11 @@ on:
         type: boolean
         default: true
 
+# Least privilege (Burox security audit F-13): the build compiles third-party code, so its token can only
+# read. Only the publish job (no third-party code) may write releases, and only the manifest job, in the
+# protected "manifest-signing" environment, sees the signing key.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   plan:
@@ -60,12 +63,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    permissions:
+      contents: read
     env:
       PKG: ${{ inputs.package }}
       VERSION: ${{ matrix.version }}
       MACOSX_DEPLOYMENT_TARGET: "14.0"
       HOMEBREW_NO_AUTO_UPDATE: "1"
       HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      # Read-only (job permissions above): fetch-source.sh checks GitHub release digests with it.
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
@@ -135,17 +141,57 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # Uploads what the build produced. Runs no third-party code: it only checks the archive against its sidecar,
+  # publishes the release, and records the archive's hash for the manifest job (the manifest signs only hashes
+  # this run produced, or that were signed before).
+  publish:
+    name: publish ${{ inputs.package }} ${{ matrix.published }}
+    needs: [plan, build]
+    if: inputs.publish && !cancelled() && needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      PKG: ${{ inputs.package }}
+      VERSION: ${{ matrix.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download build output
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.package }}-${{ matrix.published }}
+          path: out/
+
       - name: Publish GitHub Release
-        if: inputs.publish
         env:
           BUROX_FORCE: ${{ inputs.force && '1' || '0' }}
         run: scripts/publish-release.sh "$PKG" "$VERSION"
 
+      - name: Record the published hash
+        run: scripts/record-hash.sh "$PKG" "$VERSION" hashes/
+
+      - name: Upload the hash record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hash-${{ inputs.package }}-${{ matrix.published }}
+          path: hashes/
+          if-no-files-found: error
+          retention-days: 14
+
   manifest:
     name: manifest
-    needs: build
-    # Refresh the manifest when at least one matrix job ran (some may have failed).
-    if: inputs.publish && !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure')
+    needs: publish
+    # Refresh the manifest when at least one package was published (some may have failed).
+    if: inputs.publish && !cancelled() && (needs.publish.result == 'success' || needs.publish.result == 'failure')
     permissions:
       contents: write
     uses: ./.github/workflows/publish-manifest.yml

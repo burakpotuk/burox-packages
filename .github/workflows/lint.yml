@@ -34,6 +34,8 @@ jobs:
         run: scripts/check-recipes.sh
       - name: Self-tests (Linux)
         run: scripts/selftest.sh
+      - name: Manifest pinning (only hashes a signed manifest or this run vouches for)
+        run: python3 scripts/test-manifest-pinning.py
 
   selftest-macos:
     runs-on: macos-15
