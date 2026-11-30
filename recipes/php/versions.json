@@ -20,7 +20,8 @@
     "curl",
     "gmp",
     "gettext",
-    "libmemcached"
+    "libmemcached",
+    "libpq"
   ],
   "builds": [
     {
@@ -52,7 +53,8 @@
         "curl-legacy",
         "gmp",
         "gettext",
-        "libmemcached"
+        "libmemcached",
+        "libpq-legacy"
       ],
       "eol": true,
       "securityNote": "PHP 7.4 stopped receiving security fixes from the PHP project on 2022-11-28. Use it only for legacy projects, bound to 127.0.0.1. Built with OpenSSL 1.1.1w and curl 8.17.0, which are also end of life."
@@ -86,7 +88,8 @@
         "curl-legacy",
         "gmp",
         "gettext",
-        "libmemcached"
+        "libmemcached",
+        "libpq-legacy"
       ],
       "eol": true,
       "securityNote": "PHP 8.0 stopped receiving security fixes from the PHP project on 2023-11-26. Use it only for legacy projects, bound to 127.0.0.1. Built with OpenSSL 1.1.1w and curl 8.17.0, which are also end of life."
@@ -102,7 +105,8 @@
         "xdebug": "3.5.3"
       },
       "eol": true,
-      "securityNote": "PHP 8.1 stopped receiving security fixes from the PHP project on 2025-12-31. Use it only for legacy projects, bound to 127.0.0.1."
+      "securityNote": "PHP 8.1 stopped receiving security fixes from the PHP project on 2025-12-31. Use it only for legacy projects, bound to 127.0.0.1.",
+      "revision": 1
     },
     {
       "version": "8.2.36",
@@ -114,7 +118,8 @@
         "memcached": "3.4.0",
         "xdebug": "3.5.3"
       },
-      "securityNote": "PHP 8.2 receives security fixes only until 2026-12-31."
+      "securityNote": "PHP 8.2 receives security fixes only until 2026-12-31.",
+      "revision": 1
     },
     {
       "version": "8.3.37",
@@ -125,7 +130,8 @@
         "redis": "6.3.0",
         "memcached": "3.4.0",
         "xdebug": "3.5.3"
-      }
+      },
+      "revision": 1
     },
     {
       "version": "8.4.28",
@@ -136,7 +142,8 @@
         "redis": "6.3.0",
         "memcached": "3.4.0",
         "xdebug": "3.5.3"
-      }
+      },
+      "revision": 1
     },
     {
       "version": "8.5.13",
@@ -147,7 +154,8 @@
         "redis": "6.3.0",
         "memcached": "3.4.0",
         "xdebug": "3.5.3"
-      }
+      },
+      "revision": 1
     },
     {
       "version": "8.6.0",
@@ -167,7 +175,8 @@
           "apcu": "5.1.29-dev.fb2c942552 (upstream master with PHP 8.6 support; 5.1.29 was released and withdrawn)",
           "redis": "6.4.0RC1 (PECL beta, first release with PHP 8.6 support)"
         }
-      }
+      },
+      "revision": 1
     }
   ]
 }

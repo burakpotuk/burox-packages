@@ -14,6 +14,11 @@ set -euo pipefail
 #         etc-default/php.ini-{development,production} php-fpm.conf.default php-fpm.d/
 
 COMPILED_PREFIX="/opt/burox/php"
+# deps/libpq-legacy (PHP 7.4/8.0, OpenSSL 1.1.1) must stay a copy of deps/libpq.
+for f in build.sh combine-libpq.sh; do
+  cmp -s "$ROOT_DIR/deps/libpq/$f" "$ROOT_DIR/deps/libpq-legacy/$f" \
+    || { echo "deps/libpq-legacy/$f differs from deps/libpq/$f" >&2; exit 1; }
+done
 MAJOR_MINOR="$(printf '%s' "$PKG_VERSION" | cut -d. -f1-2)"
 ver_ge() { [[ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" == "$2" ]]; }
 SDK="$(xcrun --show-sdk-path)"
@@ -41,6 +46,9 @@ fi
 # (/System/Library/Frameworks, allowed); PHP's configure drops "-framework X" from
 # pkg-config output, so name them here.
 export LIBS="${LIBS:-} -lresolv -framework CoreFoundation -framework CoreServices -framework SystemConfiguration"
+# pgsql/pdo_pgsql: libpq is static (deps/libpq) and needs OpenSSL; PHP < 8.4 asks
+# pg_config instead of pkg-config, so its link tests would not know that.
+export LIBS="$LIBS -lssl -lcrypto"
 
 # readline extension uses macOS' own libedit (/usr/lib/libedit.3.dylib). PHP >= 8.0
 # looks it up with pkg-config, so describe the system library in a private .pc.
@@ -54,10 +62,10 @@ Cflags:
 PC
 export PKG_CONFIG_LIBDIR="$PKG_CONFIG_LIBDIR:$WORK_DIR/pkgconfig"
 
-# ...and PHP 8.1's intl explicitly asks for C++11, which would override it.
-if ! ver_ge "$MAJOR_MINOR" "8.2"; then
-  sed -i.bak -e 's/-std=c++11/-std=c++17/g' -e 's/-std=gnu++11/-std=gnu++17/g' configure
-fi
+# Apple's linker can fold a tiny configure test's `main` into an identical hidden
+# function and leave the entry point at 0 (SIGILL), so configure silently decides a
+# feature is missing (PHP 7.4: "GD build test failed"). Costs a few KB.
+export LDFLAGS="$LDFLAGS -Wl,-no_deduplicate"
 
 OPTS=(
   --prefix="$COMPILED_PREFIX"
@@ -77,6 +85,7 @@ OPTS=(
   --enable-mbstring
   --with-sqlite3 --with-pdo-sqlite
   --enable-mysqlnd --with-mysqli --with-pdo-mysql
+  --with-pgsql="$DEPS_PREFIX" --with-pdo-pgsql="$DEPS_PREFIX"
   --with-libedit
   --with-sodium
   --with-xsl
@@ -90,9 +99,17 @@ if ! ver_ge "$MAJOR_MINOR" "8.5"; then
 fi
 
 if ! ./configure "${OPTS[@]}"; then
-  echo "---- last lines of config.log ----" >&2
-  tail -n 150 config.log >&2
+  # Show the test that failed, not the confdefs.h dump at the end of config.log.
+  n="$(grep -nE 'failed program was|exited with status' config.log | tail -n1 | cut -d: -f1)"
+  echo "---- config.log around the failing test ----" >&2
+  if [[ -n "$n" ]]; then sed -n "$(( n > 80 ? n - 80 : 1 )),$(( n + 3 ))p" config.log >&2; else tail -n 150 config.log >&2; fi
   exit 1
+fi
+# PHP < 8.2 adds its own -std=c++11 (or c++0x) for ext/intl *after* CXXFLAGS, into
+# the Makefile; ICU >= 75 headers need C++17 (char16ptr.h: std::enable_if_t ...).
+if ! ver_ge "$MAJOR_MINOR" "8.2"; then
+  sed -i.bak -e 's/-std=c++11/-std=c++17/g' -e 's/-std=c++0x/-std=c++17/g' \
+             -e 's/-std=gnu++11/-std=gnu++17/g' -e 's/-std=gnu++0x/-std=gnu++17/g' Makefile
 fi
 # php/php-fpm are plugin hosts: extensions resolve PHP's API from them at load
 # time. Newer Apple linkers drop globals the binary itself never calls unless
