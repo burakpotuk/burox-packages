@@ -149,3 +149,9 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
   - Yanlış anahtarlıkla derleme kırıldı. `check-recipes`, shellcheck ve actionlint temiz.
 - Sonraki prompta notlar (Burox): `node` doğrudan; `npm` = `bin/node lib/node_modules/npm/bin/npm-cli.js`, `npx` = `…/npx-cli.js`, `corepack` = `lib/node_modules/corepack/dist/corepack.js` (yalnızca 22 ve 24). `meta.lts` kod adı, `meta.corepack` var/yok. npm global kurulumları için önek paketin dışında olmalı.
 
+## Burox 8.3 — Güvenlik açığı uyarıları için imzalı güvenlik bilgisi (2026-12-02)
+- Kapsam: Burox özellik önerisi 8.3 (kurulu PHP, web sunucusu ve veritabanı sürümlerindeki yayımlanmış açıklar, Burox ADR-092) için manifestin `security` alanı. Kararlar ADR-017'de.
+- Yapılanlar: `scripts/advisories.py` (`build` / `embed` / `check`), `advisories/sources.json`, `advisories/overrides.json`, `publish-manifest.yml` (güvenlik adımı, günlük çalışma, özet), `lint.yml`, `selftest.sh` bölüm 4, PLAN §3.1.
+- Doğrulananlar (yerel): `selftest.sh` (48 denetim), shellcheck, actionlint, JSON, `py_compile`, `check-recipes`. Yayımlanmış manifest (2026-12-01, 44 sürüm) üzerinden gerçek NVD ve endoflife.date ile `build` çalıştı.
+- Sonraki adım (lead): PR → `lint` → birleştirme → `publish-manifest`'i elle çalıştır; isteğe bağlı `NVD_API_KEY` secret'ı.
+

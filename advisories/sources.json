@@ -1,0 +1,14 @@
+{
+  "comment": "Packages whose published vulnerabilities go into the signed manifest (scripts/advisories.py, ADR-017). cpe: NVD vendor:product names; endoflife: endoflife.date product; versionParts: how many version numbers NVD knows (MySQL 8.4.13.1 is 8.4.13 there).",
+  "products": {
+    "php": { "cpe": ["php:php"], "endoflife": "php" },
+    "nginx": { "cpe": ["f5:nginx", "nginx:nginx"], "endoflife": "nginx" },
+    "apache": { "cpe": ["apache:http_server"], "endoflife": "apache-http-server" },
+    "mariadb": { "cpe": ["mariadb:mariadb"], "endoflife": "mariadb" },
+    "mysql": { "cpe": ["oracle:mysql_server", "oracle:mysql"], "endoflife": "mysql", "versionParts": 3 },
+    "postgresql": { "cpe": ["postgresql:postgresql"], "endoflife": "postgresql" },
+    "redis": { "cpe": ["redis:redis"], "endoflife": "redis" },
+    "valkey": { "cpe": ["lfprojects:valkey"], "endoflife": "valkey" },
+    "node": { "cpe": ["nodejs:node.js"], "endoflife": "nodejs" }
+  }
+}

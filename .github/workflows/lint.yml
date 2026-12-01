@@ -1,6 +1,7 @@
 # Fast checks on every push and pull request: shell/JSON/Python/workflow lint,
 # recipe consistency and the offline self-tests (manifest signing + tamper
-# rejection, SHA-256 pinning, and on macOS the otool portability check).
+# rejection, SHA-256 pinning, security data, and on macOS the otool
+# portability check).
 name: lint
 
 on:
@@ -27,11 +28,13 @@ jobs:
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
       - name: JSON is valid
-        run: find recipes deps -name '*.json' -print0 | xargs -0 -n1 jq empty
+        run: find recipes deps advisories -name '*.json' -print0 | xargs -0 -n1 jq empty
       - name: Python compiles
         run: python3 -m py_compile scripts/*.py scripts/lib/*.py
       - name: Recipes are complete and pinned
         run: scripts/check-recipes.sh
+      - name: Security data configuration
+        run: python3 scripts/advisories.py check
       - name: Self-tests (Linux)
         run: scripts/selftest.sh
 
