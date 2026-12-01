@@ -111,7 +111,8 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
   - `scripts/` değiştirilmedi (PR'da bütün paketler yeniden derlenmesin diye).
 - Doğrulananlar (yerel, Xcode 27):
   - PostgreSQL 15.20, 16.16, 17.12, 18.7, 19.0: `verify-relocatable` (114 Mach-O, yalnızca `/usr/lib`), `verify-plugin-symbols` ve 26 kontrollü smoke testi geçti. Arşivler ~12,5 MB.
-  - PHP 8.4.28_1: tam smoke testi; pgsql libpq 18.7'yi gösteriyor, PDO ile TCP + SCRAM ve `pg_connect` ile soket, yerel PostgreSQL 18.7 paketine karşı.
+  - PHP 8.4.28_1 ve 7.4.33 (OpenSSL 1.1.1 + libpq-legacy; GD dahil, ilk kez): tam smoke testi; pgsql libpq 18.7'yi gösteriyor, PDO ile TCP + SCRAM ve `pg_connect` ile soket, yerel PostgreSQL 18.7 paketine karşı.
+  - CI (PR #3, macos-15, Xcode 16.4): beş PostgreSQL ve sekiz PHP işi yeşil; 7.4.33 ve 8.0.30 ilk kez CI'dan geçti. PR'da manifestte henüz PostgreSQL olmadığı için PHP testleri yalnızca istemci tarafını denedi (beklenen "smoke skip").
   - `check-recipes`, `selftest` (22/22), shellcheck ve actionlint temiz.
 - Bilinen eksikler:
   - ICU yok (ICU sağlayıcılı collation'lar). ECPG paketlenmedi.
