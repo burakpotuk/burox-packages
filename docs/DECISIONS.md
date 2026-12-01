@@ -242,3 +242,16 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
     - `postgres -D <config> -C <param>` veri klasörü olmadan (hatta klasör yokken) çalışır. Sözdizimi hatası, bilinmeyen parametre, geçersiz ya da aralık dışı değer çıkış kodu 1 ve dosya/satırlı `LOG:` satırı verir. Noktalı özel parametreler (`myapp.x`) kabul edilir.
     - `-C` sonucu etkin değerdir; `99-user.conf` `listen_addresses = '*'` yazarsa `-C listen_addresses` `*` döner. Uygulama bu anahtarları reddetmeli ya da `-C` ile denetlemeli. `postgresql.auto.conf` (ALTER SYSTEM) de okunur; 17+ `allow_alter_system = off`.
     - `pg_dump` düz çıktısı `\restrict` / `\unrestrict` satırları içerir; aynı paketin psql'i ile geri yüklenmeli.
+
+## ADR-014: Valkey paketi (2026-12-01, Burox özellik önerisi 4.1)
+- Bağlam: Burox'ta ekip, Redis yerine Valkey'i seçebilecek (Redis 8 RSALv2 / SSPLv1 / AGPLv3; Valkey Linux Foundation altında BSD-3-Clause). Kullanıcı, paketin de Burox oturumunda yapılmasını ve PR → CI → `main` yoluyla yayımlanmasını seçti.
+- Karar:
+  - **Valkey 9.2.1** (en yeni kararlı), kaynaktan, Redis tarifiyle aynı biçimde: TLS, RDMA ve zstd yok; gömülü bağımlılıklar (libvalkey, Lua, linenoise, hdr_histogram, fpconv, lz4) statik; macOS'ta sistem malloc'u. `unset TARGET_ARCH` (ADR-012'deki Lua sorunu).
+  - Yalnızca `valkey-server`, `valkey-cli`, `valkey-benchmark` derleniyor. `USE_REDIS_SYMLINKS=no`: `redis-*` adları Redis paketinde.
+  - Lua 9.x'te bir modül; varsayılan derlemede sunucuya statik bağlı (`libvalkeylua.a`, `-force_load`), ayrı `.so` yok.
+  - **Doğrulama:** sabitlenmiş SHA-256 + resmi `valkey-io/valkey-hashes` listesi. Liste dosyaya `valkey-9.2.1.tar.gz` diyor; satırdaki URL (`…/archive/refs/tags/9.2.1.tar.gz`) indirdiğimiz adresle bittiği için `fetch-source.sh` satırı değişiklik gerekmeden buluyor.
+  - Lisanslar: `COPYING` ve upstream'in `LICENSES/*.txt` dosyaları (REUSE).
+  - **Smoke test (Burox'un çalıştırma biçimiyle):** Burox'un yazdığı ACL satırıyla (`user default on resetpass #<sha256> …`) şifre; şifresiz `PING` → `NOAUTH` (Burox'un sağlık denetimi bunu bekliyor); kimlik doğrulamayla PING/SET/GET; Laravel'in kuyruk ve kilitleri için `EVAL` (Lua); `INFO server`'da `valkey_version`.
+- Sonuçlar:
+  - Yerelde (Xcode 27) paketlendi; üç Mach-O yalnızca `libSystem`'e bağlı, minos 14.0. Arşiv ~1,3 MB (xz).
+  - RDB dosyaları karşılıklı okunamıyor: Valkey 9.2 RDB 81 yazıyor; Redis 8'in RDB 12+ dosyalarını "yabancı" sayıp varsayılan `rdb-version-check strict` ile reddediyor. Redis de 81'i tanımıyor. Burox iki sunucuya ayrı veri klasörü vermeli.

@@ -1,0 +1,8 @@
+{
+  "name": "valkey",
+  "url": "https://github.com/valkey-io/valkey/archive/refs/tags/{version}.tar.gz",
+  "checksumFile": "https://raw.githubusercontent.com/valkey-io/valkey-hashes/main/README",
+  "versions": {
+    "9.2.1": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71"
+  }
+}
