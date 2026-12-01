@@ -185,6 +185,7 @@ SPM bağımlılıkları (yalnızca bunlar; yenisi gerekirse `DECISIONS.md`'ye ge
 | MySQL | Oracle'ın resmi macOS arm64 tarball'ı, yeniden paketlenir | 8.0 (eski projeler için), 8.4 LTS, güncel |
 | PostgreSQL (+ contrib eklentileri) | kaynaktan; statik OpenSSL ve libpq (ADR-013) | desteklenen ana sürümler: 15, 16, 17, 18, 19 |
 | Mailpit, cloudflared, lego, Meilisearch, Typesense | resmi sürüm binary'leri, checksum doğrulanarak yeniden paketlenir (cloudflared upstream gereği macOS 15+) | güncel |
+| Node.js (npm, npx; Corepack 24'e kadar) | nodejs.org'un resmi darwin-arm64 arşivi, değiştirilmeden; GPG imzalı `SHASUMS256.txt` ile doğrulanarak yeniden paketlenir (ADR-016) | desteklenen LTS dalları: 22, 24, 26 |
 | Redis, Memcached | kaynaktan | güncel |
 | MinIO | dağıtım politikası değişti; kaynaktan derleme veya alternatif — prompt 08'de karar | — |
 | Composer, WP-CLI, Adminer, phpMyAdmin | resmi dosyalar, imza/checksum doğrulanarak | güncel |

@@ -1,0 +1,31 @@
+{
+  "name": "node",
+  "kind": "binary",
+  "deps": [],
+  "builds": [
+    {
+      "version": "22.23.5",
+      "channel": "22",
+      "meta": {
+        "lts": "jod",
+        "endOfLife": "2027-04-30"
+      }
+    },
+    {
+      "version": "24.23.0",
+      "channel": "24",
+      "meta": {
+        "lts": "krypton",
+        "endOfLife": "2028-04-30"
+      }
+    },
+    {
+      "version": "26.14.0",
+      "channel": "26",
+      "meta": {
+        "lts": "lithium",
+        "endOfLife": "2029-04-30"
+      }
+    }
+  ]
+}
