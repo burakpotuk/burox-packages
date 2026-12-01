@@ -255,3 +255,23 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
 - Sonuçlar:
   - Yerelde (Xcode 27) paketlendi; üç Mach-O yalnızca `libSystem`'e bağlı, minos 14.0. Arşiv ~1,3 MB (xz).
   - RDB dosyaları karşılıklı okunamıyor: Valkey 9.2 RDB 81 yazıyor; Redis 8'in RDB 12+ dosyalarını "yabancı" sayıp varsayılan `rdb-version-check strict` ile reddediyor. Redis de 81'i tanımıyor. Burox iki sunucuya ayrı veri klasörü vermeli.
+
+## ADR-015: Typesense paketi (2026-12-01, Burox özellik önerisi 4.2)
+- Bağlam: Burox'a Meilisearch'ün yanına ikinci arama motoru ekleniyor. Kullanıcı Typesense'i seçti (OpenSearch yerine) ve paketin de Burox oturumunda yapılmasını, PR → CI → `main` yoluyla yayımlanmasını istedi.
+- Karar:
+  - **Typesense 30.2** (en yeni kararlı, 2026-04-19). Resmi `typesense-server-30.2-darwin-arm64.tar.gz` (dl.typesense.org) değiştirilmeden yeniden paketleniyor (`"kind": "binary"`). Kaynaktan derleme (Bazel, onlarca C++ bağımlılığı) gerekmedi: resmi binary yalnızca `/usr/lib` ve `/System` çerçevelerine bağlı, minos 13.1, linker'ın ad-hoc imzasıyla geliyor (`package.sh` imzayı olduğu gibi bırakıyor).
+  - **Doğrulama:**
+    - Sabitlenmiş SHA-256 (`7d8d6d0c…52fa7e`).
+    - Upstream'in tek resmi checksum'ı: Typesense'in kendi Homebrew tap'i (`typesense/homebrew-tap`, `Formula/typesense-server@30.2.rb`, darwin-arm64 `url` satırının hemen altındaki `sha256`). dl.typesense.org arşivin yanında checksum ya da imza yayımlamıyor (`.sha256`, `.asc`, `SHA256SUMS` 404), GitHub sürümlerinde de dosya yok (dolayısıyla GitHub sürüm özeti de yok). S3'ün ETag'i çok parçalı yükleme özeti, içerik özeti değil.
+    - `fetch-source.sh`'nin checksum dosyası ayrıştırıcısı bu biçimi (özet bir sonraki satırda) okuyamıyor. `scripts/` değişikliği PR'da bütün paketleri yeniden derletirdiği için (ADR-013) denetim cloudflared'deki gibi tarifin `build.sh`'inde: her derlemede formül indiriliyor, sürümü ve arşivin tam adresi eşleşmeli, özet arşivinkiyle (`records/typesense.json`) aynı olmalı. Tutmazsa derleme kırılıyor (yanlış özetle ve yanlış MD5'le denendi).
+    - Bu yüzden `sources.json`'da `noUpstreamVerification` gerekçesi var: `add-version.sh` sabitlerken upstream denetimi bulamıyor, ama ardından gelen her derleme formülle karşılaştırıyor; yanlış bir sabit paketlenemez.
+    - Ek olarak arşivin içindeki `typesense-server.md5.txt` binary'yle karşılaştırılıyor (yalnızca açılan dosyanın bütünlüğü; karar SHA-256'larda).
+  - **Lisans:** GPL-3.0. Arşivde lisans yok; `LICENSE.txt` upstream deposundan `v30.2` etiketiyle alındı. `share/licenses/typesense/SOURCE` karşılık gelen kaynak kodun yerini (`v30.2` etiketi ve arşivi) söylüyor (GPLv3 §6(d): nesne kodu ile aynı yerden kaynağa yönlendirme).
+  - **Smoke test (Burox'un çalıştırma biçimiyle):** API anahtarı yalnızca `TYPESENSE_API_KEY` ortam değişkeninde; `--api-address 127.0.0.1` ve `--peering-address 127.0.0.1` (Raft eşleme dinleyicisi; boş bırakılırsa Typesense makinenin IP'sini seçiyor), geçici veri klasörü. Denetimler: sürüm, `/health` → `{"ok":true}`, dinleyiciler yalnızca iki `127.0.0.1` portu (`lsof`), anahtar süreç argümanlarında yok, anahtarsız ve yanlış anahtarla 401, anahtarla koleksiyon + belge + yazım hatasına dayanıklı arama, SIGTERM ile temiz kapanış (çıkış 0, 30 sn içinde), anahtar logda yok, yeniden başlatınca belge yerinde.
+- Sonuçlar / riskler:
+  - Yerelde (Xcode 27) paketlendi; `verify-relocatable` (1 Mach-O) ve 11 kontrollü smoke testi geçti. Arşiv ~24 MB (xz), binary 130 MB.
+  - Typesense tek düğümde bile Raft lideri seçiyor: `/health` başlangıçtan ~4 sn sonra `{"ok":true}` oluyor, o ana kadar 503. Burox'un sağlık denetimi bunu beklemeli.
+  - Varsayılan `--enable-cors` açık (`Access-Control-Allow-Origin: *`); tarayıcıdaki arama arayüzleri (InstantSearch) için gerekli. Anahtarsız istek 401.
+  - Typesense `sysctl`'ü PATH'te arıyor (`/usr/sbin`); yoksa yalnızca logda uyarı çıkıyor.
+  - Resmi binary'ye gömülü üçüncü taraf kütüphanelerin (RocksDB, brpc/braft, h2o, …) lisans bildirimleri upstream arşivinde yok; pakette de yok.
+  - Kaynak kod için upstream'e yönlendiriliyor; upstream etiketi kaldırırsa kaynağı ayrıca sunmak gerekir (gerekirse kaynak arşivi sürüm varlığı olarak eklenebilir).
