@@ -1,0 +1,5 @@
+{
+  "comment": "Curation of the generated security data (ADR-017). ignore: a CVE that doesn't apply to Burox's builds, with the reason. advisories: entries added by hand (e.g. a vendor advisory NVD hasn't analysed yet), in the manifest's format.",
+  "ignore": [],
+  "advisories": []
+}

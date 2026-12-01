@@ -6,6 +6,8 @@ set -euo pipefail
 #   2. fetch-source: wrong pinned SHA-256 is rejected, right one extracts
 #   3. verify-relocatable (macOS only): a binary linked to a non-system dylib
 #      is rejected, a system-only binary passes
+#   4. security data: advisories from canned NVD/endoflife.date answers, embedding,
+#      signing, tamper rejection, invalid data refused, outage fallback, version rules
 # Uses throwaway keys; never touches keys/ or the real signing key.
 
 # shellcheck source=lib/common.sh
@@ -140,5 +142,143 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
 else
   echo "SKIP  verify-relocatable tests (not macOS)"
 fi
+
+# --- 4. security data (scripts/advisories.py, ADR-017) ----------------------------------
+A="$TMP/adv"
+mkdir -p "$A/in/nvd" "$A/in/eol" "$A/cfg"
+python3 - "$A" <<'PY'
+import json, sys
+a = sys.argv[1]
+def pkg(name, channel, version):
+    return {"name": name, "channel": channel, "version": version, "arch": "arm64",
+            "url": "https://example.invalid/%s-%s.tar.xz" % (name, version), "sha256": "a" * 64, "size": 1,
+            "minMacOS": "14.0", "meta": {}}
+json.dump({"schemaVersion": 1, "generatedAt": "2026-12-01T00:00:00Z", "packages": [
+    pkg("php", "8.1", "8.1.34"), pkg("php", "8.3", "8.3.10"), pkg("php", "8.4", "8.4.20"), pkg("php", "8.4", "8.4.20_1"),
+    pkg("mysql", "8.0", "8.0.46"), pkg("mysql", "8.4", "8.4.13.1")]}, open(a + "/manifest.json", "w"))
+def cve(id, configs, status="Analyzed", text="A  crafted\nrequest‮ reads memory.", metrics=None):
+    return {"cve": {"id": id, "vulnStatus": status, "published": "2026-11-20T10:15:40.400",
+                    "descriptions": [{"lang": "en", "value": text}],
+                    "metrics": {"cvssMetricV31": [{"type": "Primary", "cvssData": {"baseScore": 7.5, "baseSeverity": "HIGH"}}]}
+                               if metrics is None else metrics,
+                    "references": [{"url": "https://github.com/php/php-src/security/advisories/GHSA-3237-qqm7-mfv7"}],
+                    "configurations": configs}}
+def m(criteria, **k):
+    return dict({"vulnerable": True, "criteria": criteria}, **k)
+php = "cpe:2.3:a:php:php:*:*:*:*:*:*:*:*"
+two = [{"nodes": [{"operator": "OR", "cpeMatch": [
+    m(php, versionStartIncluding="8.3.0", versionEndExcluding="8.3.12"),
+    m(php, versionStartIncluding="8.4.0", versionEndExcluding="8.4.21"),
+    m(php, versionStartIncluding="5.0.0", versionEndExcluding="5.6.40")]}]}]
+windows = [{"operator": "AND", "nodes": [
+    {"operator": "OR", "cpeMatch": [m(php, versionStartIncluding="8.4.0", versionEndExcluding="8.4.21")]},
+    {"operator": "OR", "cpeMatch": [{"vulnerable": False, "criteria": "cpe:2.3:o:microsoft:windows:-:*:*:*:*:*:*:*"}]}]}]
+old = [{"nodes": [{"cpeMatch": [m(php, versionStartIncluding="5.0.0", versionEndExcluding="5.6.40")]}]}]
+rc = [{"nodes": [{"cpeMatch": [m("cpe:2.3:a:php:php:8.4.20:rc1:*:*:*:*:*:*")]}]}]
+json.dump({"vulnerabilities": [cve("CVE-2099-0001", two), cve("CVE-2099-0002", windows), cve("CVE-2099-0003", two, status="Rejected"),
+                               cve("CVE-2099-0004", old), cve("CVE-2099-0007", rc)]}, open(a + "/in/nvd/php_php_8.4.20.json", "w"))
+json.dump({"vulnerabilities": [cve("CVE-2099-0001", two)]}, open(a + "/in/nvd/php_php_8.3.10.json", "w"))
+json.dump({"vulnerabilities": [cve("CVE-2099-0005", [{"nodes": [{"cpeMatch": [m(php, versionEndExcluding="8.2.0")]}]}],
+                                   metrics={"cvssMetricV40": [{"type": "Secondary", "cvssData": {"baseScore": 9.3, "baseSeverity": "CRITICAL"}}]})]},
+          open(a + "/in/nvd/php_php_8.1.34.json", "w"))
+my = "cpe:2.3:a:oracle:mysql_server:*:*:*:*:*:*:*:*"
+json.dump({"vulnerabilities": [cve("CVE-2099-0006", [{"nodes": [{"cpeMatch": [m(my, versionStartIncluding="8.4.0", versionEndIncluding="8.4.13")]}]}],
+                                   metrics={})]}, open(a + "/in/nvd/oracle_mysql_server_8.4.13.json", "w"))
+# NVD's "up to 8.4.0" while MySQL 8.0 still had support (it got its own fix): left out for 8.0.46.
+json.dump({"vulnerabilities": [cve("CVE-2099-0008", [{"nodes": [{"cpeMatch": [m(my, versionEndIncluding="8.4.0")]}]}])]},
+          open(a + "/in/nvd/oracle_mysql_server_8.0.46.json", "w"))
+json.dump({"result": {"releases": [{"name": "8.4", "eolFrom": "2032-04-30"}, {"name": "8.0", "eolFrom": "2027-01-01"}]}},
+          open(a + "/in/eol/mysql.json", "w"))
+json.dump({"result": {"releases": [{"name": "8.4", "eolFrom": "2028-12-31"}, {"name": "8.3", "eolFrom": "2027-12-31"},
+                                   {"name": "8.1", "eolFrom": "2025-12-31"}, {"name": "7.4", "eolFrom": "2022-11-28"},
+                                   {"name": "9.0", "eolFrom": None}]}}, open(a + "/in/eol/php.json", "w"))
+json.dump({"products": {"php": {"cpe": ["php:php"], "endoflife": "php"},
+                        "mysql": {"cpe": ["oracle:mysql_server"], "endoflife": "mysql", "versionParts": 3},
+                        "redis": {"cpe": ["redis:redis"]}}}, open(a + "/cfg/sources.json", "w"))
+json.dump({"ignore": [], "advisories": [{"id": "BUROX-2099-1", "package": "php", "severity": "medium",
+          "summary": "Added by hand.", "affected": [{"introduced": "8.4.0", "fixed": "8.4.20_1"}]}]}, open(a + "/cfg/overrides.json", "w"))
+PY
+ADV=(python3 "$S/advisories.py")
+BUILD=("${ADV[@]}" build --manifest "$A/manifest.json" --sources "$A/cfg/sources.json" --overrides "$A/cfg/overrides.json"
+       --from-dir "$A/in" --now 2026-12-02T00:00:00Z)
+expect_ok "advisories: build from canned NVD and endoflife.date answers" "${BUILD[@]}" --out "$A/security.json"
+jq -e '
+  [.advisories[] | .id] == ["CVE-2099-0006", "BUROX-2099-1", "CVE-2099-0001", "CVE-2099-0005"]
+  and (.advisories[] | select(.id == "CVE-2099-0001") | .affected == [{"introduced": "8.3.0", "fixed": "8.3.12"}, {"introduced": "8.4.0", "fixed": "8.4.21"}]
+       and .severity == "high" and .score == 7.5 and .aliases == ["GHSA-3237-qqm7-mfv7"] and .published == "2026-11-20T10:15:40Z"
+       and .summary == "A crafted request reads memory." and .url == "https://nvd.nist.gov/vuln/detail/CVE-2099-0001")
+  and (.advisories[] | select(.id == "CVE-2099-0005") | .affected == [{"introduced": "0", "fixed": "8.2.0"}] and .severity == "critical")
+  and (.advisories[] | select(.id == "CVE-2099-0006") | .affected == [{"introduced": "8.4.0", "lastAffected": "8.4.13"}] and .severity == "unknown")
+  and ([.endOfLife[] | "\(.package) \(.line)"] == ["mysql 8.0", "mysql 8.4", "php 8.1", "php 8.3", "php 8.4"])
+  and .updatedAt == "2026-12-02T00:00:00Z"
+  and .sources == ["endoflife.date", "manual", "nvd"]' "$A/security.json" >/dev/null || { cat "$A/security.json" >&2; bad "advisories: content"; }
+ok "advisories: ranges kept only for published versions; Windows-only, rejected, preview-only and other-line CVEs left out"
+
+jq '.ignore = [{"id": "CVE-2099-0005", "reason": "Not in Burox builds (test)."}]' "$A/cfg/overrides.json" >"$A/cfg/overrides-ignore.json"
+expect_ok "advisories: build with an ignored CVE" "${ADV[@]}" build --manifest "$A/manifest.json" --sources "$A/cfg/sources.json" \
+  --overrides "$A/cfg/overrides-ignore.json" --from-dir "$A/in" --out "$A/ignored.json"
+jq -e '[.advisories[] | .id] | index("CVE-2099-0005") == null' "$A/ignored.json" >/dev/null || bad "advisories: ignore"
+ok "advisories: an ignored CVE stays out"
+
+cp "$A/manifest.json" "$A/signed.json"
+expect_ok "advisories: embed into the manifest" "${ADV[@]}" embed --manifest "$A/signed.json" --security "$A/security.json"
+jq -e '.schemaVersion == 1 and (.packages | length == 6) and (.security.advisories | length == 4)' "$A/signed.json" >/dev/null || bad "advisories: embedded"
+expect_ok "advisories: sign the manifest with its security part" \
+  env MANIFEST_PUBLIC_KEYS_DIR="$TMP/keys" MANIFEST_SIGNING_KEY="$(cat "$TMP/primary.key.pem")" "$S/sign-manifest.sh" "$A/signed.json"
+expect_ok "advisories: the signature verifies" env MANIFEST_PUBLIC_KEYS_DIR="$TMP/keys" "$S/verify-manifest.sh" "$A/signed.json"
+sed 's/"critical"/"low"     /' "$A/signed.json" >"$A/lowered.json"
+cmp -s "$A/signed.json" "$A/lowered.json" && bad "advisories: tamper fixture unchanged"
+cp "$A/signed.json.sig" "$A/lowered.json.sig"
+expect_fail "advisories: a lowered severity breaks the signature" env MANIFEST_PUBLIC_KEYS_DIR="$TMP/keys" "$S/verify-manifest.sh" "$A/lowered.json"
+expect_ok "advisories: check accepts the signed manifest's security part" "${ADV[@]}" check "$A/signed.json"
+
+for broken in '.advisories[0].url = "http://example.invalid/"' '.advisories[0].id = "../x"' '.advisories[0].summary = "a\u0007b"' \
+              '.advisories[0].affected = []' '.advisories[0].affected[0].introduced = "8.4; rm"' '.advisories[0].severity = "moderate"' \
+              '.advisories[0].score = 11' '.advisories += [.advisories[0]]' '.endOfLife[0].date = "2025-12-31"' '.updatedAt = "today"'; do
+  jq "$broken" "$A/security.json" >"$A/broken.json"
+  cp "$A/manifest.json" "$A/broken-manifest.json"
+  expect_fail "advisories: embed refuses $broken" "${ADV[@]}" embed --manifest "$A/broken-manifest.json" --security "$A/broken.json"
+done
+jq '.ignore = [{"id": "CVE-2099-0005"}]' "$A/cfg/overrides.json" >"$A/cfg/overrides-bad.json"
+expect_fail "advisories: an ignore without a reason is refused" "${ADV[@]}" check "$A/cfg/overrides-bad.json"
+expect_ok "advisories: the repository's configuration is valid" "${ADV[@]}" check
+
+# A source that can't be reached keeps the published security part; without one nothing is written.
+cp -R "$A/in" "$A/down"
+printf '{not json' >"$A/down/nvd/php_php_8.4.20.json"
+DOWN=("${ADV[@]}" build --manifest "$A/manifest.json" --sources "$A/cfg/sources.json" --overrides "$A/cfg/overrides.json" --from-dir "$A/down")
+expect_ok "advisories: an outage falls back to the published security part" "${DOWN[@]}" --previous "$A/signed.json" --out "$A/kept.json"
+jq -e --slurpfile prev "$A/security.json" '. == $prev[0]' "$A/kept.json" >/dev/null || bad "advisories: previous kept"
+ok "advisories: previous security part kept unchanged"
+expect_ok "advisories: an outage without a previous part writes nothing" "${DOWN[@]}" --out "$A/none.json"
+[[ ! -e "$A/none.json" ]] || bad "advisories: wrote data during an outage"
+ok "advisories: nothing written during an outage"
+
+# The version rules are the app's (Burox AdvisoryMatcher): the same examples as its tests.
+expect_ok "advisories: version ranges match the app's rules" python3 - "$S/advisories.py" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("advisories", sys.argv[1])
+adv = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(adv)
+c = adv.contains
+r = {"introduced": "8.4.0", "fixed": "8.4.29"}
+assert c(r, "8.4.0") and c(r, "8.4.28") and not c(r, "8.4.29") and not c(r, "8.3.37") and not c(r, "8.5.0")
+assert c(r, "8.4.28_1") and not c(r, "8.4.29_1")
+assert not c({"introduced": "1.30.0", "fixed": "1.30.9"}, "1.30.10") and c({"introduced": "1.30.0", "fixed": "1.30.10"}, "1.30.9")
+b = {"introduced": "8.4.0", "fixed": "8.4.28_1"}
+assert c(b, "8.4.28") and not c(b, "8.4.28_1") and not c(b, "8.4.28_2")
+l = {"introduced": "8.4.0", "lastAffected": "8.4.13"}
+assert c(l, "8.4.13") and c(l, "8.4.13.1") and c(l, "8.4.13_1") and not c(l, "8.4.14") and not c(l, "8.4.14.1")
+assert not c({"introduced": "8.4.0", "fixed": "8.4.13"}, "8.4.13.1")
+s = {"introduced": "17.12", "lastAffected": "17.12"}
+assert c(s, "17.12") and not c(s, "17.13") and not c(s, "17.11")
+u = {"introduced": "8.1.0"}
+assert c(u, "8.1.34") and c(u, "8.6.0") and not c(u, "8.0.30")
+z = {"introduced": "0", "fixed": "8.1.29"}
+assert c(z, "7.4.33") and not c(z, "8.2.0")
+assert adv.belongs("17.4", "17") and not adv.belongs("170.1", "17") and adv.belongs("1.30.8", "stable")
+assert adv.belongs("8.3.8", "8.3") and not adv.belongs("8.30.1", "8.3")
+assert adv.upstream("8.4.28_12") == "8.4.28" and adv.upstream("2026.11.2") == "2026.11.2"
+PY
 
 echo "selftest: $PASS checks passed"
