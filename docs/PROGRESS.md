@@ -118,3 +118,13 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
   - ICU yok (ICU sağlayıcılı collation'lar). ECPG paketlenmedi.
   - PostgreSQL kaynak arşivlerinin GPG imzası yok; resmi `.sha256` + sabit SHA-256.
 - Sonraki prompta notlar (Burox): ADR-013'ün "Burox için notlar" kısmı (başlatma, `-C` ile config testi, `\restrict`, `allow_alter_system`).
+
+## Burox 4.1 — Valkey paketi (2026-12-01)
+- Kapsam: Burox özellik önerisi 4.1 (Redis yerine Valkey) için kullanıcının seçimiyle Burox oturumunda yapıldı. Kararlar ADR-014'te.
+- Yapılanlar: `recipes/valkey` (9.2.1) ve `build-valkey.yml`. `scripts/` değiştirilmedi.
+- Doğrulananlar (yerel, Xcode 27):
+  - Resmi `valkey-hashes` SHA-256'sı tuttu; `verify-relocatable` (3 Mach-O, yalnızca `/usr/lib`).
+  - Smoke test: 8 kontrol (sürüm, başlatma, NOAUTH, PING, SET, GET, EVAL, INFO).
+  - `check-recipes`, shellcheck ve actionlint temiz.
+- Sonraki prompta notlar (Burox): `bin/valkey-server <conf>`; Redis'in `redis.conf`'u (ACL satırı, `bind 127.0.0.1 -::1`, `maxmemory-policy`, `appendonly`) değişmeden çalışıyor. Veri klasörü Redis'ten ayrı olmalı (RDB biçimleri farklı).
+

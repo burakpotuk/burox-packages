@@ -1,0 +1,46 @@
+# Build and publish valkey. Versions come from recipes/valkey/versions.json.
+#  - Run by hand: Actions > build-valkey > Run workflow
+#  - Automatic: when recipes/valkey/versions.json changes on main
+#  - Pull requests: build + smoke test only, nothing is published
+name: build-valkey
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Sürümler (boş = versions.json'daki hepsi; örn. 9.2.1)"
+        type: string
+        default: ""
+      force:
+        description: "Zaten yayınlanmış sürümü silip yeniden derle"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - recipes/valkey/versions.json
+  pull_request:
+    paths:
+      - recipes/valkey/**
+      - scripts/**
+      - .github/workflows/build-valkey.yml
+      - .github/workflows/build-package.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-valkey-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-package.yml
+    with:
+      package: valkey
+      versions: ${{ inputs.versions || '' }}
+      force: ${{ inputs.force == true }}
+      publish: ${{ github.event_name != 'pull_request' }}
+    secrets: inherit

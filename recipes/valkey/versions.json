@@ -1,0 +1,11 @@
+{
+  "name": "valkey",
+  "kind": "source",
+  "deps": [],
+  "builds": [
+    {
+      "version": "9.2.1",
+      "channel": "stable"
+    }
+  ]
+}
