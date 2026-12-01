@@ -138,3 +138,14 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
   - Smoke test: 11 kontrol (sürüm, sağlık, yalnızca `127.0.0.1` dinleyicileri, argümanda anahtar yok, 401, koleksiyon, belge, arama, SIGTERM, logda anahtar yok, yeniden başlatmada veri).
   - `check-recipes`, shellcheck ve actionlint temiz.
 - Sonraki prompta notlar (Burox): `TYPESENSE_API_KEY` ortamda; `bin/typesense-server --data-dir <dir> --api-address 127.0.0.1 --api-port 8108 --peering-address 127.0.0.1 --peering-port 8107`. Sağlık `/health` → `{"ok":true}` (~4 sn sonra; önce 503). Durdurma SIGTERM (1–2 sn). Log stdout/stderr'e.
+
+## Burox 9.2 — Node.js paketi (2026-12-01)
+- Kapsam: Burox özellik önerisi 9.2 (Node.js sürümleri, projeye göre sürüm seçen `node`/`npm`/`npx`/`corepack` kısayolları) için Burox oturumunda yapıldı. Kararlar ADR-016'da.
+- Yapılanlar: `recipes/node` (22.23.5, 24.23.0, 26.14.0; resmi binary), `keys/upstream/node.asc` (8 etkin yayıncı anahtarı), `build-node.yml`, ileride paket imzası için `entitlements.txt`/`entitlements.plist`. `scripts/` değiştirilmedi.
+- Doğrulananlar (yerel, Xcode 27):
+  - Üç sürümde sabit SHA-256, resmi `SHASUMS256.txt` ve onun GPG imzası (`5BE8A3F6…B168D356`, Antoine du Hamel) tuttu; `bin/node` Node.js Foundation'ın Developer ID'siyle (HX7739G8FX) imzalı.
+  - `verify-relocatable` (1 Mach-O; yalnızca `/usr/lib` ve `/System`; minos 11.0 / 13.5).
+  - Smoke test: 10 kontrol (sürüm, ES modülü + crypto + fs, tam ICU, alt süreç + WebAssembly + arm64, npm iki yoldan, npx, ağsız `npm init`/`npm pkg set`/`npm run`, Corepack ya da yokluğu, paket klasörü değişmedi).
+  - Yanlış anahtarlıkla derleme kırıldı. `check-recipes`, shellcheck ve actionlint temiz.
+- Sonraki prompta notlar (Burox): `node` doğrudan; `npm` = `bin/node lib/node_modules/npm/bin/npm-cli.js`, `npx` = `…/npx-cli.js`, `corepack` = `lib/node_modules/corepack/dist/corepack.js` (yalnızca 22 ve 24). `meta.lts` kod adı, `meta.corepack` var/yok. npm global kurulumları için önek paketin dışında olmalı.
+

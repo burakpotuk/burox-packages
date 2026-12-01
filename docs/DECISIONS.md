@@ -275,3 +275,27 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
   - Typesense `sysctl`'ü PATH'te arıyor (`/usr/sbin`); yoksa yalnızca logda uyarı çıkıyor.
   - Resmi binary'ye gömülü üçüncü taraf kütüphanelerin (RocksDB, brpc/braft, h2o, …) lisans bildirimleri upstream arşivinde yok; pakette de yok.
   - Kaynak kod için upstream'e yönlendiriliyor; upstream etiketi kaldırırsa kaynağı ayrıca sunmak gerekir (gerekirse kaynak arşivi sürüm varlığı olarak eklenebilir).
+
+## ADR-016: Node.js paketi (2026-12-01, Burox özellik önerisi 9.2)
+- Bağlam: Burox'ta `node`, `npm`, `npx` ve `corepack` için PHP'deki gibi projeye göre sürüm seçen kısayollar (shim) geliyor (Burox ADR-084). Node.js'in imzalı paket listesine girmesi gerekiyordu; paket Burox oturumunda, PR → CI → `main` yoluyla yayımlanacak.
+- Karar:
+  - **Sürümler:** desteklenen bütün LTS dalları, her birinin son yaması: **22.23.5** (Jod, bakım LTS'i, 2027-04-30'a kadar), **24.23.0** (Krypton, bakım LTS'i, 2028-04-30'a kadar), **26.14.0** (Lithium, etkin LTS, 2029-04-30'a kadar). Kanal ana sürüm (`22`, `24`, `26`). "Current" dal yok: Node.js'in yeni takviminde 27 şu an yalnızca alfa (27.0.0-alpha), kararlı değil. 20 (Iron) 2026-04-30'da bitti, alınmadı.
+  - `meta.lts` (küçük harfle kod adı) ve `meta.endOfLife` `versions.json`'da; Burox `.nvmrc`'deki `lts/krypton` ve `lts/*`'ı bununla çözer. `build.sh` `meta.npm`, `meta.corepack`, `meta.checksumSigner` ekler.
+  - **Kaynak:** nodejs.org'un resmi `node-v<sürüm>-darwin-arm64.tar.gz` arşivi, `"kind": "binary"`, hiçbir dosya değiştirilmeden. Resmi düzen korunur: `bin/` (`node`; `npm`, `npx`, `corepack` bağlantıları), `include/node` (yerel eklentiler için başlıklar), `lib/node_modules` (npm, Corepack), `share/` (man sayfası). Kökteki `LICENSE` → `share/licenses/node/LICENSE`; `README.md` ve `CHANGELOG.md` alınmadı.
+  - **Doğrulama (her derlemede):**
+    1. Sabitlenmiş SHA-256 (`fetch-source.sh`).
+    2. Resmi `SHASUMS256.txt` (`checksumFile`; `fetch-source.sh` satırı karşılaştırır, `add-version.sh` sabitlerken de kullanır).
+    3. `build.sh`, `SHASUMS256.txt` ile ayrık imzası `SHASUMS256.txt.sig`'i yeniden indirir ve `gpgv` ile **yalnızca** `keys/upstream/node.asc`'a karşı doğrular. Bu anahtarlık, `nodejs/release-keys` deposunun README'sinde "etkin" olarak listelenen 8 yayıncının birincil anahtarı (commit `481637f`, `export-minimal`). Üç sürümün üçü de Antoine du Hamel'in `5BE8A3F6…B168D356` anahtarıyla imzalı. Süresi dolmuş anahtar için `fetch-source.sh`'nin kuralı (imza süre dolmadan atılmışsa kabul).
+    4. İmzalı dosyada `node-v<sürüm>-darwin-arm64.tar.gz` için tam olarak bir satır olmalı ve özeti arşivinkine eşit olmalı.
+    5. Tek Mach-O (`bin/node`) Node.js Foundation'ın Developer ID imzasını taşımalı (`codesign --verify --strict`, Team `HX7739G8FX`); `package.sh` geçerli imzayı olduğu gibi bırakır. Resmi imza Hardened Runtime'lı ve JIT yetkileriyle.
+    - Node.js arşivin kendisini imzalamıyor; zincir imzalı özet dosyası üzerinden kuruluyor. `scripts/` değiştirilmedi (PR'da bütün paketler yeniden derlenmesin diye, ADR-013/015); imzalı özet denetimi bu yüzden tarifin `build.sh`'inde. `sources.json`'daki `checksumSignature` ve `checksumKeyring` alanlarını yalnızca bu betik okur.
+  - **Taşınabilirlik:** `bin/node` yalnızca `/usr/lib` (`libc++`, `libSystem`) ve `/System` (CoreFoundation, Security) kütüphanelerine bağlı; minos 11.0 (22) ve 13.5 (24, 26). `verify-relocatable` olduğu gibi geçti; `bundledLibraries` gerekmedi.
+  - **İleride paket imzası** (`release/package-signing` dalı, `sign-package.sh`): `bin/node` Burox'un Developer ID'siyle Hardened Runtime altında yeniden imzalanırsa V8'in JIT'i ve yerel eklentiler için yetki gerekir. `recipes/node/entitlements.txt` + `entitlements.plist` resmi imzadaki yetkilerin aynısını (`allow-jit`, `allow-unsigned-executable-memory`, `disable-executable-page-protection`, `disable-library-validation`, `allow-dyld-environment-variables`) `get-task-allow` olmadan veriyor. `main`'de bu dosyaları okuyan betik henüz yok.
+  - **Lisans:** MIT (Node.js) ve arşivin `LICENSE` dosyasındaki üçüncü taraf bildirimleri; npm ve Corepack'in lisansları kendi klasörlerinde.
+  - **Smoke test (Burox'un shim'lerinin çalıştırma biçimiyle, ağsız):** `bin/node` doğrudan, npm/npx/Corepack `bin/node` + `lib/node_modules` betiğiyle; paketin `bin/`'i PATH'te önde; HOME ve npm önbelleği geçici, kayıt adresi `127.0.0.1:9`, `npm_config_offline`. Denetimler: sürüm; ES modülünde crypto + fs; tam ICU (Türkçe `İ` → `i`, "Aralık"); PATH'ten bulunan aynı `node` ile alt süreç, WebAssembly, arm64; `npm --version` (betikle ve `bin/npm` bağlantısıyla); `npx --version`; `npm init -y`, `npm pkg set`, `npm run` (betik PATH'teki `node`'u çağırıyor); Corepack varsa sürümü, yoksa `bin/corepack` da yok; paket klasöründe hiçbir dosya değişmedi.
+- Sonuçlar:
+  - Yerelde (Xcode 27) üç sürüm paketlendi, smoke testlerinin hepsi geçti. Arşivler 25,8 MB (22), 27,4 MB (24), 30,6 MB (26); açılmış hali ~200 MB (yarısından çoğu `bin/node`, `include/` ~64 MB).
+  - Yanlış anahtarlıkla (`checksumKeyring: mysql`) derleme `NO_PUBKEY` ile kırıldı.
+  - **Corepack 25'ten beri Node.js'te yok:** 26'da `bin/corepack` ve `lib/node_modules/corepack` bulunmuyor (`meta.corepack: false`). Burox'un `corepack` kısayolu bunu söylemeli.
+  - npm'in global kurulumları varsayılan olarak paketin içine yazar (`<önek>/lib/node_modules`); Burox paketleri salt okunur kabul ettiği için Burox kısayolu npm'in global yapılandırmasını kendi klasörüne yönlendiriyor (Burox ADR-084).
+
