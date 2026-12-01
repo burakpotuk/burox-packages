@@ -128,3 +128,13 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
   - `check-recipes`, shellcheck ve actionlint temiz.
 - Sonraki prompta notlar (Burox): `bin/valkey-server <conf>`; Redis'in `redis.conf`'u (ACL satırı, `bind 127.0.0.1 -::1`, `maxmemory-policy`, `appendonly`) değişmeden çalışıyor. Veri klasörü Redis'ten ayrı olmalı (RDB biçimleri farklı).
 
+
+## Burox 4.2 — Typesense paketi (2026-12-01)
+- Kapsam: Burox özellik önerisi 4.2 (Meilisearch'ün yanına Typesense) için kullanıcının seçimiyle Burox oturumunda yapıldı. Kararlar ADR-015'te.
+- Yapılanlar: `recipes/typesense` (30.2, resmi binary) ve `build-typesense.yml`. `scripts/` değiştirilmedi.
+- Doğrulananlar (yerel, Xcode 27):
+  - Arşivin SHA-256'sı Typesense'in resmi Homebrew formülündekiyle aynı; içindeki MD5 tuttu. Yanlış SHA-256 ve yanlış MD5 ile `build.sh` kırıldı.
+  - `verify-relocatable` (1 Mach-O, yalnızca `/usr/lib` ve `/System`, minos 13.1).
+  - Smoke test: 11 kontrol (sürüm, sağlık, yalnızca `127.0.0.1` dinleyicileri, argümanda anahtar yok, 401, koleksiyon, belge, arama, SIGTERM, logda anahtar yok, yeniden başlatmada veri).
+  - `check-recipes`, shellcheck ve actionlint temiz.
+- Sonraki prompta notlar (Burox): `TYPESENSE_API_KEY` ortamda; `bin/typesense-server --data-dir <dir> --api-address 127.0.0.1 --api-port 8108 --peering-address 127.0.0.1 --peering-port 8107`. Sağlık `/health` → `{"ok":true}` (~4 sn sonra; önce 503). Durdurma SIGTERM (1–2 sn). Log stdout/stderr'e.

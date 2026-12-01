@@ -1,0 +1,11 @@
+{
+  "name": "typesense",
+  "kind": "binary",
+  "deps": [],
+  "builds": [
+    {
+      "version": "30.2",
+      "channel": "stable"
+    }
+  ]
+}

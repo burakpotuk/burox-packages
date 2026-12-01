@@ -1,0 +1,46 @@
+# Build and publish typesense. Versions come from recipes/typesense/versions.json.
+#  - Run by hand: Actions > build-typesense > Run workflow
+#  - Automatic: when recipes/typesense/versions.json changes on main
+#  - Pull requests: build + smoke test only, nothing is published
+name: build-typesense
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Sürümler (boş = versions.json'daki hepsi; örn. 30.2)"
+        type: string
+        default: ""
+      force:
+        description: "Zaten yayınlanmış sürümü silip yeniden derle"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - recipes/typesense/versions.json
+  pull_request:
+    paths:
+      - recipes/typesense/**
+      - scripts/**
+      - .github/workflows/build-typesense.yml
+      - .github/workflows/build-package.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-typesense-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-package.yml
+    with:
+      package: typesense
+      versions: ${{ inputs.versions || '' }}
+      force: ${{ inputs.force == true }}
+      publish: ${{ github.event_name != 'pull_request' }}
+    secrets: inherit

@@ -184,7 +184,7 @@ SPM bağımlılıkları (yalnızca bunlar; yenisi gerekirse `DECISIONS.md`'ye ge
 | MariaDB | kaynaktan (resmi macOS binary'si yok) | aktif LTS dalları |
 | MySQL | Oracle'ın resmi macOS arm64 tarball'ı, yeniden paketlenir | 8.0 (eski projeler için), 8.4 LTS, güncel |
 | PostgreSQL (+ contrib eklentileri) | kaynaktan; statik OpenSSL ve libpq (ADR-013) | desteklenen ana sürümler: 15, 16, 17, 18, 19 |
-| Mailpit, cloudflared, lego, Meilisearch | resmi sürüm binary'leri, checksum doğrulanarak yeniden paketlenir (cloudflared upstream gereği macOS 15+) | güncel |
+| Mailpit, cloudflared, lego, Meilisearch, Typesense | resmi sürüm binary'leri, checksum doğrulanarak yeniden paketlenir (cloudflared upstream gereği macOS 15+) | güncel |
 | Redis, Memcached | kaynaktan | güncel |
 | MinIO | dağıtım politikası değişti; kaynaktan derleme veya alternatif — prompt 08'de karar | — |
 | Composer, WP-CLI, Adminer, phpMyAdmin | resmi dosyalar, imza/checksum doğrulanarak | güncel |

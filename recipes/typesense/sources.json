@@ -1,0 +1,10 @@
+{
+  "name": "typesense",
+  "url": "https://dl.typesense.org/releases/{version}/typesense-server-{version}-darwin-arm64.tar.gz",
+  "strip": 0,
+  "officialChecksum": "https://raw.githubusercontent.com/typesense/homebrew-tap/master/Formula/typesense-server@{version}.rb",
+  "noUpstreamVerification": "dl.typesense.org has no checksum file or signature next to the archive and the GitHub releases have no assets; build.sh checks the archive against the SHA-256 in Typesense's official Homebrew formula (officialChecksum) on every build, so a wrong pin cannot be packaged",
+  "versions": {
+    "30.2": "7d8d6d0c33930ad20ea23dd184250547b16615944be891b2078e8a075152fa7e"
+  }
+}
