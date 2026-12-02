@@ -19,6 +19,26 @@ https://github.com/burakpotuk/burox-packages/releases/download/manifest/manifest
 imzasının tek satır base64 hali. Uygulama `keys/manifest-public-*.pem` içindeki iki
 public anahtardan biriyle doğrular; imzasız/hatalı manifest reddedilir.
 
+## `.burox.json` şeması (GitHub Pages)
+
+```
+https://burakpotuk.github.io/burox-packages/schema/burox.schema.json
+```
+
+Burox'un yazdığı her `.burox.json` bu adresi `"$schema"` olarak taşır; editörler (VS Code,
+JetBrains, Zed…) şemayı buradan indirip otomatik tamamlama ve hata gösterir. GitHub Pages
+**yalnızca `site/` klasörünü** yayımlar (`pages` workflow'u, ADR-018). Asıl kopya Burox
+reposundadır: şemayı ve `site/schema/examples/` örneklerini burada elle değiştirmeyin;
+Burox reposunda `scripts/sync-schema.sh <bu reponun klasörü>` kopyalar, PR'da `pages`
+doğrular, `main`'e birleşince yayımlar.
+
+Yerelde doğrulama (CI ile aynı komutlar):
+
+```sh
+python3 -m venv /tmp/schema-venv && /tmp/schema-venv/bin/python -m pip install -r scripts/schema-requirements.txt
+/tmp/schema-venv/bin/python -I scripts/check-schema.py site
+```
+
 ## Paketler
 
 | Paket | Kaynak | Arşiv içeriği |
@@ -56,9 +76,11 @@ deps/<bağımlılık>/ sources.json, build.sh  (statik kütüphaneler, CI'da ön
 scripts/           build-package.sh (her şeyi yapan giriş noktası), fetch-source.sh, build-deps.sh,
                    verify-relocatable.sh, verify-plugin-symbols.sh, package.sh, publish-release.sh, plan-builds.sh,
                    make-manifest.py, sign-manifest.sh, verify-manifest.sh,
-                   generate-signing-keys.sh, add-version.sh, check-recipes.sh, selftest.sh
+                   generate-signing-keys.sh, add-version.sh, check-recipes.sh, selftest.sh,
+                   check-schema.py (+ schema-requirements.txt)
 keys/              manifest-public-*.pem (yalnızca public), upstream/*.asc (upstream GPG anahtarları)
-.github/workflows/ build-package.yml (ortak), build-<paket>.yml, publish-manifest.yml, lint.yml
+site/              GitHub Pages'in yayımladığı tek klasör: index.html, schema/burox.schema.json, schema/examples/
+.github/workflows/ build-package.yml (ortak), build-<paket>.yml, publish-manifest.yml, lint.yml, pages.yml
 ```
 
 ## Yeni sürüm eklemek

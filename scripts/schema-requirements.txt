@@ -1,0 +1,4 @@
+# scripts/check-schema.py (pages workflow, ADR-018). 4.25.1 is the newest
+# release that still runs on macOS's own Python 3.9, so the same command works
+# on a Mac and in CI.
+jsonschema==4.25.1

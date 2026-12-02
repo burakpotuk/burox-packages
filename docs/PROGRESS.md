@@ -155,3 +155,8 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
 - Doğrulananlar (yerel): `selftest.sh` (48 denetim), shellcheck, actionlint, JSON, `py_compile`, `check-recipes`. Yayımlanmış manifest (2026-12-01, 44 sürüm) üzerinden gerçek NVD ve endoflife.date ile `build` çalıştı.
 - Sonraki adım (lead): PR → `lint` → birleştirme → `publish-manifest`'i elle çalıştır; isteğe bağlı `NVD_API_KEY` secret'ı.
 
+## Burox 6.4 — `.burox.json` şeması GitHub Pages'te (2026-12-02)
+- Kapsam: Burox özellik önerisi 6.4 (şemayı yayımlamak; Burox ADR-096) için kullanıcının seçimiyle Burox oturumunda yapıldı. Kararlar ADR-018'de.
+- Yapılanlar: `site/` (`index.html`, `schema/burox.schema.json`, `schema/examples/` üç örnek; Burox'un `scripts/sync-schema.sh`'iyle kopyalandı), `scripts/check-schema.py` + `scripts/schema-requirements.txt`, `.github/workflows/pages.yml` (doğrula → yalnızca `site/`'ı yayımla → yayımlananı denetle), `lint.yml` (JSON denetimine `site`), README, PLAN §3.1.
+- Doğrulananlar (yerel): `check-schema.py site` (şema draft 2020-12 ve `$id`, 3 örnek, 8 kabul, 56 ret); bozulmuş kopyalarla kırıldı; actionlint, `jq empty`, `py_compile` temiz.
+- Sonraki adım (lead): Pages'i aç (`gh api -X POST repos/burakpotuk/burox-packages/pages -f build_type=workflow`), PR → `pages` doğrulaması → birleştirme (push yayımlar; Pages birleştirmeden sonra açıldıysa **Actions › pages › Run workflow**). Sonra Burox reposunda `make schema-check`.

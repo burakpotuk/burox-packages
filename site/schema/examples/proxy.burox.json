@@ -1,0 +1,12 @@
+{
+  "$schema": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
+  "version": 1,
+  "domain": "dashboard",
+  "framework": "proxy",
+  "proxy_port": 5173,
+  "public": "",
+  "node": "24",
+  "policy": {
+    "allowed_node": ["24"]
+  }
+}

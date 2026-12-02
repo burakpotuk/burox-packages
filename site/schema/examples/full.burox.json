@@ -1,0 +1,32 @@
+{
+  "$schema": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
+  "version": 1,
+  "domain": "shop",
+  "aliases": ["api.shop", "admin.shop"],
+  "server": "nginx",
+  "php": "8.4",
+  "public": "public",
+  "framework": "laravel",
+  "php_ini": {
+    "memory_limit": "512M",
+    "max_execution_time": "300",
+    "upload_max_filesize": "64M",
+    "post_max_size": "64M",
+    "display_errors": "On",
+    "error_reporting": "E_ALL & ~E_DEPRECATED",
+    "date.timezone": "Europe/Istanbul"
+  },
+  "extensions": ["intl", "gd", "redis"],
+  "databases": [
+    { "engine": "mariadb", "version": "11.4", "name": "shop" },
+    { "engine": "postgresql", "version": "18", "name": "shop_reports" }
+  ],
+  "services": ["redis", "meilisearch", "typesense", "s3"],
+  "xdebug": false,
+  "node": "24",
+  "policy": {
+    "min_burox": "1.2",
+    "allowed_php": ["8.3", "8.4"],
+    "allowed_node": ["22", "24"]
+  }
+}

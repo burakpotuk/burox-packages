@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
+  "title": "Burox project environment (.burox.json)",
+  "description": "What this project needs from Burox, the local PHP development environment for macOS. Declarative only: Burox shows the differences from the site and applies only what you confirm. The file can't run commands or add server directives. A key that is left out means \"leave it as it is\".",
+  "markdownDescription": "What this project needs from **Burox**, the local PHP development environment for macOS.\n\nDeclarative only: Burox shows the differences from the site and applies only what you confirm. The file can't run commands or add server directives. A key that is left out means *leave it as it is*.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "defaultSnippets": [
+    {
+      "label": "New .burox.json",
+      "description": "A minimal file for a PHP site.",
+      "body": {
+        "$schema": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
+        "version": 1,
+        "php": "^${1:8.4}",
+        "public": "^${2:public}"
+      }
+    }
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "This schema's address, so editors offer completion and show mistakes. Burox writes it into every file it creates and ignores its value when reading.",
+      "markdownDescription": "This schema's address, so editors offer completion and show mistakes. Burox writes it into every file it creates and ignores its value when reading.",
+      "examples": ["https://burakpotuk.github.io/burox-packages/schema/burox.schema.json"]
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Format version of this file. Always 1.",
+      "markdownDescription": "Format version of this file. Always `1`.",
+      "errorMessage": "The format version is 1."
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+      "not": { "enum": ["burox"] },
+      "description": "The site's name without the local top-level domain: \"shop\" for shop.test. One label of lowercase letters, digits and hyphens (not at either end), at most 63 characters. Burox never renames an existing site; a different name is only shown.",
+      "markdownDescription": "The site's name without the local top-level domain: `\"shop\"` for `shop.test`.\n\nOne label of lowercase letters, digits and hyphens (not at either end), at most 63 characters. `burox` is reserved. Burox never renames an existing site; a different name is only shown.",
+      "errorMessage": "A site name: lowercase letters, digits and hyphens (not at either end), 1–63 characters, without the TLD; not \"burox\".",
+      "examples": ["shop"]
+    },
+    "aliases": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "string",
+        "maxLength": 253,
+        "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$",
+        "not": { "enum": ["burox", "mail.burox", "db.burox"] },
+        "errorMessage": "A host name without the TLD, e.g. \"api.shop\": dot-separated labels of lowercase letters, digits and hyphens (not at either end of a label), at most 253 characters; not one of Burox's own names.",
+        "examples": ["api.shop", "admin.shop"]
+      },
+      "description": "More host names for the site, without the local top-level domain: \"api.shop\" serves api.shop.test. At most 20.",
+      "markdownDescription": "More host names for the site, without the local top-level domain: `\"api.shop\"` serves `api.shop.test`. At most 20."
+    },
+    "server": {
+      "enum": ["nginx", "apache"],
+      "enumDescriptions": [
+        "nginx serves the site.",
+        "Apache httpd serves the site behind Burox's front nginx (for projects that rely on .htaccess)."
+      ],
+      "markdownEnumDescriptions": [
+        "nginx serves the site.",
+        "Apache httpd serves the site behind Burox's front nginx (for projects that rely on `.htaccess`)."
+      ],
+      "description": "The web server that runs the site.",
+      "markdownDescription": "The web server that runs the site: `\"nginx\"` or `\"apache\"`."
+    },
+    "php": {
+      "type": "string",
+      "pattern": "^[0-9]{1,2}\\.[0-9]{1,2}$",
+      "description": "The site's PHP version, major.minor only (Burox keeps the newest patch release of each): \"8.4\". If it isn't installed, Burox offers to download it.",
+      "markdownDescription": "The site's PHP version, `major.minor` only (Burox keeps the newest patch release of each): `\"8.4\"`. If it isn't installed, Burox offers to download it.",
+      "patternErrorMessage": "A PHP version as major.minor, e.g. \"8.4\".",
+      "examples": ["8.4", "8.3", "8.5"]
+    },
+    "public": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^([A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*)?$",
+      "description": "The document root, relative to the project folder: \"public\" (Laravel, Symfony, CodeIgniter, Statamic), \"web\" (Drupal, Craft, Yii 2), \"pub\" (Magento), \"webroot\" (CakePHP). \"\" serves the project folder itself (WordPress, Joomla). No leading \"/\", no \"..\".",
+      "markdownDescription": "The document root, relative to the project folder: `\"public\"` (Laravel, Symfony, CodeIgniter, Statamic), `\"web\"` (Drupal, Craft, Yii 2), `\"pub\"` (Magento), `\"webroot\"` (CakePHP). `\"\"` serves the project folder itself (WordPress, Joomla).\n\nFolder names are letters, digits, `.`, `_` and `-`, each starting with a letter or digit, separated by `/`. No leading `/`, no `..`.",
+      "patternErrorMessage": "A folder inside the project, e.g. \"public\" or \"web/dist\": names of letters, digits, \".\", \"_\" and \"-\", each starting with a letter or digit; no leading \"/\", no \"..\"; \"\" for the project folder itself.",
+      "examples": ["public", "web", "pub", "webroot", ""]
+    },
+    "framework": {
+      "enum": [
+        "laravel", "wordpress", "symfony", "drupal", "craft", "statamic", "magento", "codeIgniter", "cakePHP", "yii", "joomla",
+        "genericPHP", "static", "proxy"
+      ],
+      "enumDescriptions": [
+        "Laravel (public folder \"public\").",
+        "WordPress (the project folder itself).",
+        "Symfony (\"public\").",
+        "Drupal 8 or later (\"web\" with the Composer project, the folder itself with the tarball).",
+        "Craft CMS (\"web\").",
+        "Statamic, a Laravel application (\"public\").",
+        "Magento 2, Adobe Commerce or Mage-OS (\"pub\").",
+        "CodeIgniter 4 (\"public\").",
+        "CakePHP 3 or later (\"webroot\").",
+        "Yii 2 (\"web\") or Yii 3 (\"public\").",
+        "Joomla 4 or later (the project folder itself).",
+        "Any other PHP project: requests go to index.php.",
+        "Static files only, no PHP.",
+        "A development server on this Mac (Vite, Next.js, Nuxt…): every request, websockets included, goes to \"proxy_port\". No PHP."
+      ],
+      "markdownEnumDescriptions": [
+        "Laravel (public folder `public`).",
+        "WordPress (the project folder itself).",
+        "Symfony (`public`).",
+        "Drupal 8 or later (`web` with the Composer project, the folder itself with the tarball).",
+        "Craft CMS (`web`).",
+        "Statamic, a Laravel application (`public`).",
+        "Magento 2, Adobe Commerce or Mage-OS (`pub`).",
+        "CodeIgniter 4 (`public`).",
+        "CakePHP 3 or later (`webroot`).",
+        "Yii 2 (`web`) or Yii 3 (`public`).",
+        "Joomla 4 or later (the project folder itself).",
+        "Any other PHP project: requests go to `index.php`.",
+        "Static files only, no PHP.",
+        "A development server on this Mac (Vite, Next.js, Nuxt…): every request, websockets included, goes to `proxy_port`. No PHP."
+      ],
+      "description": "Which web server rules the site gets. The public folder goes in \"public\".",
+      "markdownDescription": "Which web server rules the site gets. The public folder goes in `public`."
+    },
+    "proxy_port": {
+      "type": "integer",
+      "minimum": 1024,
+      "maximum": 65535,
+      "description": "With \"framework\": \"proxy\": the port of the development server on this Mac, 1024–65535 (Vite 5173, Next.js and Nuxt 3000, Astro 4321).",
+      "markdownDescription": "With `\"framework\": \"proxy\"`: the port of the development server on this Mac, 1024–65535 (Vite `5173`, Next.js and Nuxt `3000`, Astro `4321`).",
+      "examples": [5173, 3000]
+    },
+    "php_ini": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "php.ini values for this site. Only the settings of Burox's PHP screen; every value is a string.",
+      "markdownDescription": "`php.ini` values for this site. Only the settings of Burox's PHP screen; every value is a string, e.g. `{ \"memory_limit\": \"512M\" }`.",
+      "properties": {
+        "memory_limit": {
+          "type": "string",
+          "pattern": "^(-1|[0-9]{1,9}[KMGkmg]?)$",
+          "description": "Most memory one script may use: bytes, or a number with K, M or G. \"-1\" means no limit.",
+          "markdownDescription": "Most memory one script may use: bytes, or a number with `K`, `M` or `G`. `\"-1\"` means no limit.",
+          "patternErrorMessage": "A size such as \"512M\", \"1G\" or \"262144\" (at most 9 digits), or \"-1\" for no limit.",
+          "examples": ["512M", "1G", "-1"]
+        },
+        "max_execution_time": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}$",
+          "description": "Longest time a script may run, in whole seconds. \"0\" means no limit.",
+          "markdownDescription": "Longest time a script may run, in whole seconds. `\"0\"` means no limit.",
+          "patternErrorMessage": "Whole seconds, e.g. \"300\" (at most 9 digits).",
+          "examples": ["30", "300", "0"]
+        },
+        "max_input_time": {
+          "type": "string",
+          "pattern": "^(-1|[0-9]{1,9})$",
+          "description": "Longest time a script may spend reading its input, in whole seconds. \"-1\" uses max_execution_time.",
+          "markdownDescription": "Longest time a script may spend reading its input, in whole seconds. `\"-1\"` uses `max_execution_time`.",
+          "patternErrorMessage": "Whole seconds, e.g. \"60\" (at most 9 digits), or \"-1\".",
+          "examples": ["60", "-1"]
+        },
+        "max_input_vars": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}$",
+          "description": "Most input variables one request may have (GET, POST and cookies each).",
+          "markdownDescription": "Most input variables one request may have (`GET`, `POST` and cookies each).",
+          "patternErrorMessage": "A whole number, e.g. \"5000\" (at most 9 digits).",
+          "examples": ["1000", "5000"]
+        },
+        "upload_max_filesize": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}[KMGkmg]?$",
+          "description": "Largest uploaded file: bytes, or a number with K, M or G.",
+          "markdownDescription": "Largest uploaded file: bytes, or a number with `K`, `M` or `G`.",
+          "patternErrorMessage": "A size such as \"64M\" or \"1G\" (at most 9 digits).",
+          "examples": ["64M", "256M"]
+        },
+        "post_max_size": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}[KMGkmg]?$",
+          "description": "Largest request body: bytes, or a number with K, M or G. Keep it at least upload_max_filesize.",
+          "markdownDescription": "Largest request body: bytes, or a number with `K`, `M` or `G`. Keep it at least `upload_max_filesize`.",
+          "patternErrorMessage": "A size such as \"64M\" or \"1G\" (at most 9 digits).",
+          "examples": ["64M", "256M"]
+        },
+        "display_errors": {
+          "type": "string",
+          "pattern": "^([Oo][Nn]|[Oo][Ff][Ff]|1|0|[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[Yy][Ee][Ss]|[Nn][Oo])$",
+          "description": "Show errors in the page. \"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "markdownDescription": "Show errors in the page. `\"On\"` or `\"Off\"` (also `on`/`off`, `1`/`0`, `true`/`false`, `yes`/`no`).",
+          "patternErrorMessage": "\"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "examples": ["On", "Off"]
+        },
+        "error_reporting": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[&|~^() ]*(E_[A-Z0-9_]*|[0-9]+)([&|~^() ]+(E_[A-Z0-9_]*|[0-9]+))*[&|~^() ]*$",
+          "description": "Which errors PHP reports: E_ constants or numbers joined with & | ~ ^ and parentheses.",
+          "markdownDescription": "Which errors PHP reports: `E_` constants or numbers joined with `&`, `|`, `~`, `^` and parentheses, e.g. `\"E_ALL & ~E_DEPRECATED\"`.",
+          "patternErrorMessage": "E_ constants or numbers joined with & | ~ ^ and parentheses, e.g. \"E_ALL & ~E_DEPRECATED\" (at most 200 characters).",
+          "examples": ["E_ALL", "E_ALL & ~E_DEPRECATED"]
+        },
+        "date.timezone": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9/_+-]+$",
+          "description": "Default time zone, as an IANA name: \"Europe/Istanbul\", \"UTC\". Burox checks that macOS knows the name.",
+          "markdownDescription": "Default time zone, as an IANA name: `\"Europe/Istanbul\"`, `\"UTC\"`. Burox checks that macOS knows the name.",
+          "patternErrorMessage": "A time zone name such as \"Europe/Istanbul\" or \"UTC\".",
+          "examples": ["Europe/Istanbul", "UTC"]
+        },
+        "opcache.enable": {
+          "type": "string",
+          "pattern": "^([Oo][Nn]|[Oo][Ff][Ff]|1|0|[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[Yy][Ee][Ss]|[Nn][Oo])$",
+          "description": "Cache compiled scripts with OPcache. \"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "markdownDescription": "Cache compiled scripts with OPcache. `\"On\"` or `\"Off\"` (also `on`/`off`, `1`/`0`, `true`/`false`, `yes`/`no`).",
+          "patternErrorMessage": "\"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "examples": ["On", "Off"]
+        },
+        "opcache.validate_timestamps": {
+          "type": "string",
+          "pattern": "^([Oo][Nn]|[Oo][Ff][Ff]|1|0|[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[Yy][Ee][Ss]|[Nn][Oo])$",
+          "description": "OPcache checks whether a script changed. Leave it \"On\" while developing. \"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "markdownDescription": "OPcache checks whether a script changed. Leave it `\"On\"` while developing. `\"On\"` or `\"Off\"` (also `on`/`off`, `1`/`0`, `true`/`false`, `yes`/`no`).",
+          "patternErrorMessage": "\"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "examples": ["On", "Off"]
+        },
+        "opcache.revalidate_freq": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}$",
+          "description": "How often OPcache checks for changed scripts, in whole seconds. \"0\" checks on every request.",
+          "markdownDescription": "How often OPcache checks for changed scripts, in whole seconds. `\"0\"` checks on every request.",
+          "patternErrorMessage": "Whole seconds, e.g. \"0\" or \"2\" (at most 9 digits).",
+          "examples": ["0", "2"]
+        },
+        "short_open_tag": {
+          "type": "string",
+          "pattern": "^([Oo][Nn]|[Oo][Ff][Ff]|1|0|[Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee]|[Yy][Ee][Ss]|[Nn][Oo])$",
+          "description": "Allow the short <? opening tag. \"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "markdownDescription": "Allow the short `<?` opening tag. `\"On\"` or `\"Off\"` (also `on`/`off`, `1`/`0`, `true`/`false`, `yes`/`no`).",
+          "patternErrorMessage": "\"On\" or \"Off\" (also on/off, 1/0, true/false, yes/no).",
+          "examples": ["Off", "On"]
+        },
+        "session.gc_maxlifetime": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}$",
+          "description": "Seconds after which session data may be cleaned up.",
+          "markdownDescription": "Seconds after which session data may be cleaned up.",
+          "patternErrorMessage": "Whole seconds, e.g. \"1440\" (at most 9 digits).",
+          "examples": ["1440", "86400"]
+        },
+        "realpath_cache_size": {
+          "type": "string",
+          "pattern": "^[0-9]{1,9}[KMGkmg]?$",
+          "description": "Size of PHP's cache of resolved file paths: bytes, or a number with K, M or G.",
+          "markdownDescription": "Size of PHP's cache of resolved file paths: bytes, or a number with `K`, `M` or `G`.",
+          "patternErrorMessage": "A size such as \"4096K\" or \"16M\" (at most 9 digits).",
+          "examples": ["4096K", "16M"]
+        }
+      }
+    },
+    "extensions": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]{1,40}$",
+        "patternErrorMessage": "An extension name: lowercase letters, digits and \"_\", e.g. \"intl\" or \"pdo_pgsql\".",
+        "examples": ["intl", "gd", "redis", "imagick", "pdo_pgsql"]
+      },
+      "description": "PHP extensions the project needs. Burox offers to turn them on for the site's PHP version; extensions built into PHP need nothing. At most 50.",
+      "markdownDescription": "PHP extensions the project needs, e.g. `[\"intl\", \"redis\"]`. Burox offers to turn them on for the site's PHP version; extensions built into PHP need nothing. At most 50."
+    },
+    "databases": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Databases the project uses. Burox offers to create the missing ones (and to download the database server if it isn't installed). It never changes or drops an existing database. At most 10.",
+      "markdownDescription": "Databases the project uses. Burox offers to create the missing ones (and to download the database server if it isn't installed). It never changes or drops an existing database. At most 10.",
+      "items": {
+        "title": "Database",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["engine", "version", "name"],
+        "properties": {
+          "engine": {
+            "enum": ["mariadb", "mysql", "postgresql"],
+            "enumDescriptions": ["MariaDB", "MySQL", "PostgreSQL"],
+            "description": "The database server."
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2})?$",
+            "description": "The server's version: major.minor for MariaDB and MySQL (\"11.4\", \"8.4\"), the major version for PostgreSQL (\"18\").",
+            "markdownDescription": "The server's version: `major.minor` for MariaDB and MySQL (`\"11.4\"`, `\"8.4\"`), the major version for PostgreSQL (`\"18\"`).",
+            "patternErrorMessage": "MariaDB and MySQL: major.minor such as \"11.4\"; PostgreSQL: the major version such as \"18\".",
+            "examples": ["11.4", "8.4", "18"]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "not": {
+              "anyOf": [
+                { "enum": ["mysql", "information_schema", "performance_schema", "sys", "postgres", "template0", "template1"] },
+                { "pattern": "^pg_" }
+              ]
+            },
+            "description": "The database's name: lowercase letters, digits and \"_\", starting with a letter, at most 64 characters. Not one of the servers' own databases.",
+            "markdownDescription": "The database's name: lowercase letters, digits and `_`, starting with a letter, at most 64 characters. Not one of the servers' own databases (`mysql`, `sys`, `postgres`, `pg_…`, …).",
+            "errorMessage": "A database name: lowercase letters, digits and \"_\", starting with a letter, 1–64 characters; not a server's own database (mysql, information_schema, performance_schema, sys, postgres, template0, template1, pg_…).",
+            "examples": ["shop"]
+          }
+        },
+        "if": {
+          "required": ["engine"],
+          "properties": { "engine": { "const": "postgresql" } }
+        },
+        "then": {
+          "properties": {
+            "version": {
+              "pattern": "^[0-9]{1,2}$",
+              "patternErrorMessage": "PostgreSQL's version is its major version, e.g. \"18\"."
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "version": {
+              "pattern": "^[0-9]{1,2}\\.[0-9]{1,2}$",
+              "patternErrorMessage": "MariaDB's and MySQL's version is major.minor, e.g. \"11.4\" or \"8.4\"."
+            }
+          }
+        }
+      }
+    },
+    "services": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["redis", "memcached", "meilisearch", "typesense", "s3"],
+        "enumDescriptions": [
+          "Redis (or Valkey, whichever is chosen in Burox).",
+          "Memcached.",
+          "Meilisearch.",
+          "Typesense.",
+          "S3-compatible object storage (RustFS)."
+        ]
+      },
+      "description": "Extra services the project uses. Burox offers to install and start the missing ones.",
+      "markdownDescription": "Extra services the project uses, e.g. `[\"redis\"]`. Burox offers to install and start the missing ones."
+    },
+    "xdebug": {
+      "type": "boolean",
+      "description": "true: debug this site with Xdebug; false: Xdebug isn't loaded for this site.",
+      "markdownDescription": "`true`: debug this site with Xdebug; `false`: Xdebug isn't loaded for this site."
+    },
+    "node": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,2}$",
+      "description": "The Node.js line (major version) that node, npm, npx and corepack use in this project's folder: \"24\". Comes before .nvmrc and .node-version in the same folder. Nothing is applied to the site.",
+      "markdownDescription": "The Node.js line (major version) that `node`, `npm`, `npx` and `corepack` use in this project's folder: `\"24\"`. Comes before `.nvmrc` and `.node-version` in the same folder. Nothing is applied to the site.",
+      "patternErrorMessage": "A Node.js major version, e.g. \"24\" (no minor or patch, no \"v\").",
+      "examples": ["24", "22", "26"]
+    },
+    "policy": {
+      "title": "Team policy",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Team rules. Burox only warns when this Mac doesn't follow them (site page, approval sheet, Doctor, burox up and burox doctor); it never blocks or changes anything because of them. \"php\" and \"node\" above must be allowed ones. Burox versions before policy support refuse a file with this key.",
+      "markdownDescription": "Team rules. Burox **only warns** when this Mac doesn't follow them (site page, approval sheet, Doctor, `burox up` and `burox doctor`); it never blocks or changes anything because of them.\n\n`php` and `node` above must be allowed ones. Burox versions before policy support refuse a file with this key.",
+      "properties": {
+        "min_burox": {
+          "type": "string",
+          "pattern": "^[0-9]{1,4}(\\.[0-9]{1,4}){0,2}$",
+          "description": "The oldest Burox the project supports: \"1.2\" means 1.2.0 or newer. A pre-release such as 1.2.0-beta.1 is older than 1.2.",
+          "markdownDescription": "The oldest Burox the project supports: `\"1.2\"` means 1.2.0 or newer. A pre-release such as `1.2.0-beta.1` is older than `1.2`.",
+          "patternErrorMessage": "A Burox version such as \"1\", \"1.2\" or \"1.2.3\" (no pre-release label).",
+          "examples": ["1.2"]
+        },
+        "allowed_php": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]{1,2}\\.[0-9]{1,2}$",
+            "patternErrorMessage": "A PHP version as major.minor, e.g. \"8.4\".",
+            "examples": ["8.3", "8.4"]
+          },
+          "description": "PHP versions (major.minor) the site may use: [\"8.3\", \"8.4\"].",
+          "markdownDescription": "PHP versions (`major.minor`) the site may use: `[\"8.3\", \"8.4\"]`."
+        },
+        "allowed_node": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,2}$",
+            "patternErrorMessage": "A Node.js major version, e.g. \"24\".",
+            "examples": ["22", "24"]
+          },
+          "description": "Node.js lines (major versions) node may run in this project's folder: [\"22\", \"24\"].",
+          "markdownDescription": "Node.js lines (major versions) `node` may run in this project's folder: `[\"22\", \"24\"]`."
+        }
+      }
+    }
+  }
+}

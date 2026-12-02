@@ -28,7 +28,7 @@ jobs:
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
       - name: JSON is valid
-        run: find recipes deps advisories -name '*.json' -print0 | xargs -0 -n1 jq empty
+        run: find recipes deps advisories site -name '*.json' -print0 | xargs -0 -n1 jq empty
       - name: Python compiles
         run: python3 -m py_compile scripts/*.py scripts/lib/*.py
       - name: Recipes are complete and pinned
