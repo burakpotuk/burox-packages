@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
   "title": "Burox project environment (.burox.json)",
-  "description": "What this project needs from Burox, the local PHP development environment for macOS. Declarative only: Burox shows the differences from the site and applies only what you confirm. The file can't run commands or add server directives. A key that is left out means \"leave it as it is\".",
-  "markdownDescription": "What this project needs from **Burox**, the local PHP development environment for macOS.\n\nDeclarative only: Burox shows the differences from the site and applies only what you confirm. The file can't run commands or add server directives. A key that is left out means *leave it as it is*.",
+  "description": "What this project needs from Burox, the local PHP development environment for macOS. Burox shows the differences from the site and applies only what you confirm. The file can't add server directives; its setup steps run only from Burox's setup list, after you approved them as written. A key that is left out means \"leave it as it is\".",
+  "markdownDescription": "What this project needs from **Burox**, the local PHP development environment for macOS.\n\nBurox shows the differences from the site and applies only what you confirm. The file can't add server directives; its `setup` steps run only from Burox's setup list, after you approved them as written. A key that is left out means *leave it as it is*.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version"],
@@ -409,6 +409,98 @@
           },
           "description": "Node.js lines (major versions) node may run in this project's folder: [\"22\", \"24\"].",
           "markdownDescription": "Node.js lines (major versions) `node` may run in this project's folder: `[\"22\", \"24\"]`."
+        }
+      }
+    },
+    "setup": {
+      "title": "Setup steps",
+      "type": "array",
+      "maxItems": 20,
+      "description": "The project's own setup commands, in order (composer install, npm ci, php artisan migrate …). Burox lists them with its own setup steps, marked as coming from this file, and runs them only after you approved them as written; when they change, it asks again. Each command is a list of arguments, never a shell command line, and starts with one of Burox's programs (php, composer, node, npm, npx, pnpm, yarn, corepack, wp), which Burox runs with the site's PHP or the folder's Node.js. A step that does what one of Burox's steps does takes that step's place. At most 20.",
+      "markdownDescription": "The project's own setup commands, in order (`composer install`, `npm ci`, `php artisan migrate` …). Burox lists them with its own setup steps, marked as coming from this file, and runs them **only after you approved them as written**; when they change, it asks again.\n\nEach `command` is a list of arguments, never a shell command line, and starts with one of Burox's programs (`php`, `composer`, `node`, `npm`, `npx`, `pnpm`, `yarn`, `corepack`, `wp`), which Burox runs with the site's PHP or the folder's Node.js. A step that does what one of Burox's steps does takes that step's place. At most 20.",
+      "items": {
+        "title": "Setup step",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "command"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u061C\\u180E\\u200B-\\u200F\\u2028-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF]*[^\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u061C\\u180E\\u200B-\\u200F\\u2028-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\s][^\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u061C\\u180E\\u200B-\\u200F\\u2028-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF]*$",
+            "description": "What the step does, shown in Burox's list: \"Install the PHP packages\". 1–80 characters, no control or invisible characters.",
+            "markdownDescription": "What the step does, shown in Burox's list: `\"Install the PHP packages\"`. 1–80 characters, no control or invisible characters.",
+            "errorMessage": "A name of 1–80 visible characters (not only spaces).",
+            "examples": ["Install the PHP packages", "Run the migrations"]
+          },
+          "command": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "prefixItems": [
+              {
+                "enum": ["php", "composer", "node", "npm", "npx", "pnpm", "yarn", "corepack", "wp"],
+                "enumDescriptions": [
+                  "The site's PHP (php artisan … is php with arguments).",
+                  "Burox's Composer with the site's PHP.",
+                  "The Node.js this folder gets (.burox.json \"node\", .nvmrc, .node-version, engines).",
+                  "That Node.js's npm.",
+                  "That Node.js's npx.",
+                  "pnpm through that Node.js's Corepack (Node.js 22 and 24).",
+                  "Yarn through that Node.js's Corepack (Node.js 22 and 24).",
+                  "That Node.js's Corepack (Node.js 22 and 24).",
+                  "Burox's WP-CLI with the site's PHP."
+                ],
+                "errorMessage": "The program: php, composer, node, npm, npx, pnpm, yarn, corepack or wp (no path, no shell)."
+              }
+            ],
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u061C\\u180E\\u200B-\\u200F\\u2028-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF]+$",
+              "errorMessage": "An argument of 1–1024 characters, without control or invisible characters."
+            },
+            "description": "The program and its arguments as a list, run without a shell: [\"php\", \"artisan\", \"migrate\", \"--force\"]. The first item names Burox's own copy of the program; a path, a shell or another program is refused, as are options that move the tool to another folder (--working-dir, --prefix, --dir, --cwd, --path) and commands that never end (php -S, artisan serve, queue workers, npm run dev).",
+            "markdownDescription": "The program and its arguments as a list, run **without a shell**: `[\"php\", \"artisan\", \"migrate\", \"--force\"]`.\n\nThe first item names Burox's own copy of the program; a path, a shell or another program is refused, as are options that move the tool to another folder (`--working-dir`, `--prefix`, `--dir`, `--cwd`, `--path`) and commands that never end (`php -S`, `artisan serve`, queue workers, `npm run dev`).",
+            "examples": [["composer", "install"], ["php", "artisan", "migrate", "--force"], ["npm", "ci"]]
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$",
+            "description": "A subfolder of the project to run in: \"frontend\". Left out: the project's folder. Names of letters, digits, \".\", \"_\" and \"-\", each starting with a letter or digit; no leading \"/\", no \"..\".",
+            "markdownDescription": "A subfolder of the project to run in: `\"frontend\"`. Left out: the project's folder.\n\nNames of letters, digits, `.`, `_` and `-`, each starting with a letter or digit, separated by `/`. No leading `/`, no `..`.",
+            "patternErrorMessage": "A folder inside the project, e.g. \"frontend\": names of letters, digits, \".\", \"_\" and \"-\", each starting with a letter or digit; no leading \"/\", no \"..\".",
+            "examples": ["frontend"]
+          },
+          "when": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Run the step only if a file or folder of the project is there (exists) or isn't (missing); checked just before the step runs. Paths are relative to the project's folder.",
+            "markdownDescription": "Run the step only if a file or folder of the project is there (`exists`) or isn't (`missing`); checked just before the step runs. Paths are relative to the project's folder: `{ \"missing\": \"vendor\" }`.",
+            "properties": {
+              "exists": {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$",
+                "not": { "pattern": "(^|/)\\.\\.?(/|$)" },
+                "description": "Only if this file or folder is there: \"artisan\".",
+                "patternErrorMessage": "A path inside the project, e.g. \"artisan\" or \"public/build/manifest.json\" (no leading \"/\", no \".\" or \"..\").",
+                "examples": ["artisan"]
+              },
+              "missing": {
+                "type": "string",
+                "maxLength": 255,
+                "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$",
+                "not": { "pattern": "(^|/)\\.\\.?(/|$)" },
+                "description": "Only if this file or folder isn't there: \"vendor\".",
+                "patternErrorMessage": "A path inside the project, e.g. \"vendor\" or \".env\" (no leading \"/\", no \".\" or \"..\").",
+                "examples": ["vendor", ".env"]
+              }
+            }
+          }
         }
       }
     }

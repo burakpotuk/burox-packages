@@ -1,0 +1,18 @@
+{
+  "$schema": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
+  "version": 1,
+  "php": "8.4",
+  "public": "public",
+  "framework": "laravel",
+  "databases": [
+    { "engine": "mariadb", "version": "11.4", "name": "shop" }
+  ],
+  "node": "24",
+  "setup": [
+    { "name": "Install the PHP packages", "command": ["composer", "install", "--no-interaction"], "when": { "missing": "vendor" } },
+    { "name": "Install the JavaScript packages", "command": ["npm", "ci"] },
+    { "name": "Run the migrations", "command": ["php", "artisan", "migrate", "--force"] },
+    { "name": "Import the countries", "command": ["php", "artisan", "app:import-countries"], "when": { "exists": "artisan" } },
+    { "name": "Build the admin panel", "command": ["npm", "run", "build"], "folder": "admin" }
+  ]
+}
