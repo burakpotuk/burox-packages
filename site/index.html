@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="color-scheme" content="light dark">
+<title>Burox schema</title>
+<style>
+  body { font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+  pre { padding: 0.75rem 1rem; overflow-x: auto; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 6px; }
+</style>
+</head>
+<body>
+<h1>Burox</h1>
+<p>The JSON Schema of <code>.burox.json</code>, the project file of Burox, a local PHP development environment for macOS.</p>
+<ul>
+  <li><a href="schema/burox.schema.json">schema/burox.schema.json</a> (JSON Schema draft 2020-12)</li>
+  <li>Examples: <a href="schema/examples/minimal.burox.json">minimal</a>, <a href="schema/examples/full.burox.json">full</a>, <a href="schema/examples/proxy.burox.json">development server</a></li>
+</ul>
+<p>Editors such as VS Code, JetBrains IDEs and Zed offer completion and show mistakes when the file names the schema. Burox writes this line into every file it creates:</p>
+<pre>{
+  "$schema": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
+  "version": 1
+}</pre>
+<p>The file is declarative: Burox shows the differences and applies only what you confirm. It never runs commands.</p>
+<p>The packages Burox downloads and their signed manifest are on this repository's <a href="https://github.com/burakpotuk/burox-packages/releases">releases page</a>.</p>
+</body>
+</html>

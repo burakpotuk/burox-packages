@@ -1,0 +1,6 @@
+{
+  "$schema": "https://burakpotuk.github.io/burox-packages/schema/burox.schema.json",
+  "version": 1,
+  "php": "8.4",
+  "public": "public"
+}

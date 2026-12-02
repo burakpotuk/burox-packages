@@ -1,0 +1,96 @@
+# Publish site/ (and only site/) on GitHub Pages: the JSON Schema of Burox's
+# project file .burox.json, at the address every .burox.json Burox writes
+# carries as "$schema" (ADR-018):
+#   https://burakpotuk.github.io/burox-packages/schema/burox.schema.json
+# The schema's source of truth is the Burox app repository; its
+# scripts/sync-schema.sh copies it here. Pull requests are only validated;
+# pushes to main (and manual runs on main) are validated, then deployed.
+name: pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "scripts/check-schema.py"
+      - "scripts/schema-requirements.txt"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "site/**"
+      - "scripts/check-schema.py"
+      - "scripts/schema-requirements.txt"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: validate schema and examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # jsonschema runs only in this job (read-only token); the deploy job
+      # checks the repository out again and uploads site/ untouched.
+      - name: Install jsonschema
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --quiet --disable-pip-version-check -r scripts/schema-requirements.txt
+      - name: Schema (draft 2020-12, $id), examples, hostile files, site contents
+        run: '"$RUNNER_TEMP/venv/bin/python" -I scripts/check-schema.py site'
+
+  deploy:
+    name: deploy to GitHub Pages
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: Verify what editors download
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          expected="https://burakpotuk.github.io/burox-packages/schema/burox.schema.json"
+          url="${PAGE_URL%/}/schema/burox.schema.json"
+          if [ "$url" != "$expected" ]; then
+            echo "::error::Pages serves the schema at $url, but Burox writes $expected"
+            exit 1
+          fi
+          # The CDN can serve the previous file for a few minutes; a unique
+          # query string bypasses its cache.
+          for _ in 1 2 3 4 5 6; do
+            if curl -fsSL -o "$RUNNER_TEMP/published.json" "$url?v=$GITHUB_RUN_ID-$RANDOM" \
+               && cmp -s "$RUNNER_TEMP/published.json" site/schema/burox.schema.json; then
+              echo "### Published" >>"$GITHUB_STEP_SUMMARY"
+              echo "$url" >>"$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$url doesn't serve site/schema/burox.schema.json"
+          exit 1
