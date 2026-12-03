@@ -9,6 +9,7 @@
     "postgresql": { "cpe": ["postgresql:postgresql"], "endoflife": "postgresql" },
     "redis": { "cpe": ["redis:redis"], "endoflife": "redis" },
     "valkey": { "cpe": ["lfprojects:valkey"], "endoflife": "valkey" },
-    "node": { "cpe": ["nodejs:node.js"], "endoflife": "nodejs" }
+    "node": { "cpe": ["nodejs:node.js"], "endoflife": "nodejs" },
+    "mongodb": { "cpe": ["mongodb:mongodb"], "endoflife": "mongodb" }
   }
 }

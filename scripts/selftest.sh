@@ -139,6 +139,25 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
   expect_fail "binary linked to a non-system dylib is rejected" "$S/verify-relocatable.sh" "$TMP/reloc/bad"
   expect_fail "binary requiring macOS 15 is rejected" "$S/verify-relocatable.sh" "$TMP/reloc/toonew"
   expect_ok "system-only binary passes" "$S/verify-relocatable.sh" "$TMP/reloc/good"
+
+  # An ELF-style $ORIGIN rpath (MongoDB's official build): ignored only under the hardened
+  # runtime with library validation and without @rpath/ references.
+  # shellcheck disable=SC2016  # literal $ORIGIN
+  ORIGIN_RPATH='$ORIGIN/../lib'
+  mkdir -p "$TMP/reloc/origin/bin" "$TMP/reloc/origin-plain/bin" "$TMP/reloc/origin-rpath/bin" "$TMP/reloc/origin-rpath/lib"
+  clang -mmacosx-version-min=14.0 -o "$TMP/reloc/origin/bin/app" "$TMP/reloc/plain.c" -Wl,-rpath,"$ORIGIN_RPATH"
+  cp "$TMP/reloc/origin/bin/app" "$TMP/reloc/origin-plain/bin/app"
+  codesign --force --sign - -o runtime "$TMP/reloc/origin/bin/app" 2>/dev/null
+  codesign --force --sign - "$TMP/reloc/origin-plain/bin/app" 2>/dev/null
+  clang -mmacosx-version-min=14.0 -dynamiclib -install_name @rpath/libhelper.dylib \
+    -o "$TMP/reloc/origin-rpath/lib/libhelper.dylib" "$TMP/reloc/helper.c"
+  clang -mmacosx-version-min=14.0 -o "$TMP/reloc/origin-rpath/bin/app" "$TMP/reloc/main.c" \
+    -L"$TMP/reloc/origin-rpath/lib" -lhelper -Wl,-rpath,"$ORIGIN_RPATH"
+  rm "$TMP/reloc/origin-rpath/lib/libhelper.dylib"
+  codesign --force --sign - -o runtime "$TMP/reloc/origin-rpath/bin/app" 2>/dev/null
+  expect_ok "inert \$ORIGIN rpath passes under the hardened runtime" "$S/verify-relocatable.sh" "$TMP/reloc/origin"
+  expect_fail "\$ORIGIN rpath is rejected without the hardened runtime" "$S/verify-relocatable.sh" "$TMP/reloc/origin-plain"
+  expect_fail "\$ORIGIN rpath is rejected with an @rpath/ reference" "$S/verify-relocatable.sh" "$TMP/reloc/origin-rpath"
 else
   echo "SKIP  verify-relocatable tests (not macOS)"
 fi

@@ -187,6 +187,7 @@ SPM bağımlılıkları (yalnızca bunlar; yenisi gerekirse `DECISIONS.md`'ye ge
 | MySQL | Oracle'ın resmi macOS arm64 tarball'ı, yeniden paketlenir | 8.0 (eski projeler için), 8.4 LTS, güncel |
 | PostgreSQL (+ contrib eklentileri) | kaynaktan; statik OpenSSL ve libpq (ADR-013) | desteklenen ana sürümler: 15, 16, 17, 18, 19 |
 | Mailpit, cloudflared, lego, Meilisearch, Typesense | resmi sürüm binary'leri, checksum doğrulanarak yeniden paketlenir (cloudflared upstream gereği macOS 15+) | güncel |
+| MongoDB Community Server (yalnızca `bin/mongod`) | fastdl.mongodb.org'un resmi macOS arm64 arşivi, değiştirilmeden; GPG imzası (MongoDB 9 anahtarı), resmi `.sha256` ve MongoDB, Inc.'in Developer ID imzasıyla doğrulanarak (SSPL-1.0, ADR-020) | 9.0 |
 | Node.js (npm, npx; Corepack 24'e kadar) | nodejs.org'un resmi darwin-arm64 arşivi, değiştirilmeden; GPG imzalı `SHASUMS256.txt` ile doğrulanarak yeniden paketlenir (ADR-016) | desteklenen LTS dalları: 22, 24, 26 |
 | Redis, Memcached | kaynaktan | güncel |
 | RabbitMQ (+ yönetim eklentisi; kendi Erlang/OTP'si içinde) | RabbitMQ'nun resmi generic-unix arşivi (GPG imzalı) + kaynaktan Erlang/OTP, statik OpenSSL (ADR-019) | güncel 4.x |
