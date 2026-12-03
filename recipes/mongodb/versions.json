@@ -1,0 +1,11 @@
+{
+  "name": "mongodb",
+  "kind": "binary",
+  "deps": [],
+  "builds": [
+    {
+      "version": "9.0.8",
+      "channel": "9.0"
+    }
+  ]
+}

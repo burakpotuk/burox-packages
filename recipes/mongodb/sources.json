@@ -1,0 +1,11 @@
+{
+  "name": "mongodb",
+  "url": "https://fastdl.mongodb.org/osx/mongodb-macos-arm64-{version}.tgz",
+  "strip": 1,
+  "signature": "{url}.sig",
+  "keyring": "mongodb",
+  "checksumFile": "{url}.sha256",
+  "versions": {
+    "9.0.8": "8e057ec463a52cfdea4b1b8f5d5108a622d9116dfff76332854b3627db772833"
+  }
+}
