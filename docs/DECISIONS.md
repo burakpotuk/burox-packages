@@ -355,5 +355,5 @@ Her önemli teknik karar için bir kayıt. PLAN.md'deki bir kararı değiştiren
   - **Smoke test:** paketin arayüzü, lisansı ve tam kaynağı; Burox'un kurduğu gibi bir FPM (anahtar, `127.0.0.1,::1`, veri klasörü): arayüz yalnızca 127.0.0.1 ve ::1'e anahtarla açılıyor; başka adres ve yanlış anahtar reddediliyor; anahtarlı istek rapor yazıyor, anahtarsız ya da başka adresten gelen yazmıyor. `fcgi-client.php` isteğe bağlı istemci adresi alıyor.
   - **Revizyonlar:** 7.4 ve 8.0 `_1`, 8.1–8.5 `_2`.
 - Sonuç:
-  - PR #10 (taslak) CI'ı: 7.4, 8.0–8.5 derlendi, `verify-relocatable` ve SPX smoke test geçti; 8.6.0 SPX'in sürüm denetiminde durdu ve bu yüzden çıkarıldı.
+  - PR #10 (taslak) CI'ı: ilk çalıştırmada 7.4, 8.0–8.5 derlendi, `verify-relocatable` (`spx.so` yalnızca `libSystem`, minos 14.0) ve SPX smoke test geçti; 8.6.0 SPX'in sürüm denetiminde durdu ve bu yüzden çıkarıldı. Sonraki çalıştırmada 7.4–8.6 dokuz işin hepsi geçti.
   - Yayın birleştirmeden sonra `build-php`'nin `main` çalışması ve `publish-manifest` ile; Burox, SPX'i yalnızca paketinde SPX olan PHP sürümlerinde açar, eskilerde "PHP'yi güncelleyin" der.
