@@ -190,6 +190,7 @@ SPM bağımlılıkları (yalnızca bunlar; yenisi gerekirse `DECISIONS.md`'ye ge
 | MongoDB Community Server (yalnızca `bin/mongod`) | fastdl.mongodb.org'un resmi macOS arm64 arşivi, değiştirilmeden; GPG imzası (MongoDB 9 anahtarı), resmi `.sha256` ve MongoDB, Inc.'in Developer ID imzasıyla doğrulanarak (SSPL-1.0, ADR-020) | 9.0 |
 | Node.js (npm, npx; Corepack 24'e kadar) | nodejs.org'un resmi darwin-arm64 arşivi, değiştirilmeden; GPG imzalı `SHASUMS256.txt` ile doğrulanarak yeniden paketlenir (ADR-016) | desteklenen LTS dalları: 22, 24, 26 |
 | Bun (`bunx` bağlantısıyla) | GitHub'daki resmi `bun-darwin-aarch64.zip`, ikili değiştirilmeden; GPG ile açık imzalı `SHASUMS256.txt.asc` ve Bun'ın Developer ID imzasıyla doğrulanarak yeniden paketlenir (ADR-021) | kanal = `major.minor`: en yeni 1.4 ve projeler için son 1.3 (destek dışı işaretli) |
+| FrankenPHP (Laravel Octane için; içinde kendi PHP'si, ZTS) | GitHub'daki resmi statik `frankenphp-mac-arm64`; sabit SHA-256 + Sigstore yapım kanıtıyla (`gh attestation verify`) doğrulanarak, kullanılmayan `LC_RPATH` çıkarılıp yeniden paketlenir (ADR-022) | güncel 1.x |
 | Redis, Memcached | kaynaktan | güncel |
 | RabbitMQ (+ yönetim eklentisi; kendi Erlang/OTP'si içinde) | RabbitMQ'nun resmi generic-unix arşivi (GPG imzalı) + kaynaktan Erlang/OTP, statik OpenSSL (ADR-019) | güncel 4.x |
 | MinIO | dağıtım politikası değişti; kaynaktan derleme veya alternatif — prompt 08'de karar | — |

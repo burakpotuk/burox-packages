@@ -1,0 +1,11 @@
+{
+  "name": "frankenphp",
+  "kind": "binary",
+  "deps": [],
+  "builds": [
+    {
+      "version": "1.14.0",
+      "channel": "stable"
+    }
+  ]
+}
