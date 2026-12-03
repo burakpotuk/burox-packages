@@ -189,6 +189,7 @@ SPM bağımlılıkları (yalnızca bunlar; yenisi gerekirse `DECISIONS.md`'ye ge
 | Mailpit, cloudflared, lego, Meilisearch, Typesense | resmi sürüm binary'leri, checksum doğrulanarak yeniden paketlenir (cloudflared upstream gereği macOS 15+) | güncel |
 | Node.js (npm, npx; Corepack 24'e kadar) | nodejs.org'un resmi darwin-arm64 arşivi, değiştirilmeden; GPG imzalı `SHASUMS256.txt` ile doğrulanarak yeniden paketlenir (ADR-016) | desteklenen LTS dalları: 22, 24, 26 |
 | Redis, Memcached | kaynaktan | güncel |
+| RabbitMQ (+ yönetim eklentisi; kendi Erlang/OTP'si içinde) | RabbitMQ'nun resmi generic-unix arşivi (GPG imzalı) + kaynaktan Erlang/OTP, statik OpenSSL (ADR-019) | güncel 4.x |
 | MinIO | dağıtım politikası değişti; kaynaktan derleme veya alternatif — prompt 08'de karar | — |
 | Composer, WP-CLI, Adminer, phpMyAdmin | resmi dosyalar, imza/checksum doğrulanarak | güncel |
 

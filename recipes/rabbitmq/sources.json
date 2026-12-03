@@ -1,0 +1,9 @@
+{
+  "name": "rabbitmq",
+  "url": "https://github.com/rabbitmq/rabbitmq-server/releases/download/v{version}/rabbitmq-server-generic-unix-latest-toolchain-{version}.tar.xz",
+  "signature": "{url}.asc",
+  "keyring": "rabbitmq",
+  "versions": {
+    "4.4.1": "28974cbbcb32178d16b3eb0b2e1a250aa88280f536da5c60ab0007c5e1c60ff5"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "rabbitmq",
+  "kind": "source",
+  "deps": [
+    "openssl"
+  ],
+  "builds": [
+    {
+      "version": "4.4.1",
+      "channel": "4",
+      "extras": {
+        "otp": "29.1.3"
+      }
+    }
+  ]
+}
