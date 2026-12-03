@@ -7,11 +7,15 @@ set -euo pipefail
 #     at runtime; Burox passes -c / PHPRC / PHP_INI_SCAN_DIR and extension_dir)
 #  3. every PECL extension from "extras" is built with *this* PHP's phpize, so
 #     the .so files match the binary's API and resolve PHP symbols from it
+#     (SPX, the profiler, is not on PECL: GitHub tag archive, GPL-3.0, ADR-021)
 #  4. phpize/php-config are rewritten to find their prefix at runtime
 #
 # Layout: bin/php bin/phpize bin/php-config sbin/php-fpm
 #         lib/php/extensions/*.so  lib/php/build/  include/php/
 #         etc-default/php.ini-{development,production} php-fpm.conf.default php-fpm.d/
+#         share/php-spx/web-ui/ (SPX's web UI, served by spx.so itself)
+#         share/licenses/spx/source/ (SPX's complete source: GPL-3.0 object code
+#         goes out with its Corresponding Source)
 
 COMPILED_PREFIX="/opt/burox/php"
 # deps/libpq-legacy (PHP 7.4/8.0, OpenSSL 1.1.1) must stay a copy of deps/libpq.
@@ -138,11 +142,22 @@ pecl_opts() {
   case "$1" in
     redis) echo "--enable-redis --enable-redis-igbinary --enable-redis-lzf --enable-redis-zstd --with-libzstd=$DEPS_PREFIX" ;;
     memcached) echo "--enable-memcached --with-libmemcached-dir=$DEPS_PREFIX --with-zlib-dir=$DEPS_PREFIX --disable-memcached-sasl --enable-memcached-igbinary --enable-memcached-json --enable-memcached-session" ;;
+    # Burox always sets spx.http_ui_assets_dir; the compiled-in default only
+    # names where the web UI would be under the compiled prefix.
+    spx) echo "--enable-spx --with-zlib-dir=$DEPS_PREFIX --with-spx-assets-dir=$COMPILED_PREFIX/share/php-spx" ;;
     *) echo "" ;;
   esac
 }
+
+# SPX is GPL-3.0: its complete, unmodified source goes into the package next to
+# spx.so (taken before phpize/configure touch the tree).
+if [[ -d "$EXTRAS_DIR/spx" ]]; then
+  mkdir -p "$WORK_DIR/spx-source"
+  tar -C "$EXTRAS_DIR" -czf "$WORK_DIR/spx-source/php-spx-source.tar.gz" spx
+fi
+
 SHARED_EXTS=()
-for name in igbinary apcu redis memcached xdebug; do
+for name in igbinary apcu redis memcached xdebug spx; do
   extdir="$EXTRAS_DIR/$name"
   [[ -d "$extdir" ]] || continue
   (
@@ -157,7 +172,13 @@ for name in igbinary apcu redis memcached xdebug; do
     else
       make -j"$JOBS"
     fi
-    make install   # into the staging install: .so + headers (igbinary.h for later exts)
+    if [[ "$name" == "spx" ]]; then
+      # SPX's "install" also copies its web UI to the compiled prefix (outside
+      # the staging root); the module alone here, the UI is staged below.
+      make install-modules
+    else
+      make install   # into the staging install: .so + headers (igbinary.h for later exts)
+    fi
   )
   # phpize's libtool adds the deps prefix as LC_RPATH; nothing is loaded from it
   # (every dependency is static), so drop it to keep the module relocatable.
@@ -197,6 +218,27 @@ for name in ${SHARED_EXTS[@]+"${SHARED_EXTS[@]}"}; do
   cp "$extdir"/LICENSE* "$STAGE_DIR/share/licenses/$name/" 2>/dev/null \
     || cp "$extdir"/COPYING* "$STAGE_DIR/share/licenses/$name/"
 done
+
+# SPX: its web UI (jQuery: MIT, jscolor: GPL-3.0, see THIRD-PARTY-LICENSES.md),
+# its third-party notice and its source (GPL-3.0 section 6: object code with the
+# Corresponding Source; the build steps are this file, in a public repository).
+if [[ " ${SHARED_EXTS[*]-} " == *" spx "* ]]; then
+  mkdir -p "$STAGE_DIR/share/php-spx" "$STAGE_DIR/share/licenses/spx/source"
+  cp -R "$EXTRAS_DIR/spx/assets/web-ui" "$STAGE_DIR/share/php-spx/web-ui"
+  [[ -f "$STAGE_DIR/share/php-spx/web-ui/index.html" ]] || { echo "SPX web UI missing" >&2; exit 1; }
+  cp "$EXTRAS_DIR/spx/THIRD-PARTY-LICENSES.md" "$STAGE_DIR/share/licenses/spx/"
+  cp "$WORK_DIR/spx-source/php-spx-source.tar.gz" "$STAGE_DIR/share/licenses/spx/source/"
+  SPX_RECORD="$WORK_DIR/records/spx.json"
+  {
+    echo "SPX (php-spx) is free software under the GNU General Public License v3 or later (LICENSE)."
+    echo "php-spx-source.tar.gz is the complete source spx.so and share/php-spx/web-ui were built from, unmodified."
+    if [[ -f "$SPX_RECORD" ]]; then
+      echo "Upstream: $(jq -r '.url // empty' "$SPX_RECORD")"
+      echo "SHA-256 of the upstream archive: $(jq -r '.sha256 // empty' "$SPX_RECORD")"
+    fi
+    echo "Build steps: recipes/php/build.sh in https://github.com/burakpotuk/burox-packages"
+  } >"$STAGE_DIR/share/licenses/spx/source/README"
+fi
 
 # --- metadata (package.sh adds "eol"/"securityNote" from versions.json) --------------
 PHP="$STAGE_DIR/bin/php"

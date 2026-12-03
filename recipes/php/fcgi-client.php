@@ -1,10 +1,12 @@
 <?php
 // Minimal FastCGI client (works on PHP 7.4+), used by the PHP smoke test:
-//   php fcgi-client.php <unix-socket> <script-filename> [query-string]
-// Prints the raw CGI response (headers + body) returned by PHP-FPM.
-if ($argc < 3) { fwrite(STDERR, "usage: fcgi-client.php <socket> <script> [query]\n"); exit(2); }
+//   php fcgi-client.php <unix-socket> <script-filename> [query-string] [remote-addr]
+// Prints the raw CGI response (headers + body) returned by PHP-FPM. The client
+// address defaults to 127.0.0.1 (SPX's test also asks as another address).
+if ($argc < 3) { fwrite(STDERR, "usage: fcgi-client.php <socket> <script> [query] [remote-addr]\n"); exit(2); }
 list(, $socket, $script) = $argv;
 $query = $argc > 3 ? $argv[3] : '';
+$remote = $argc > 4 ? $argv[4] : '127.0.0.1';
 
 function record($type, $content, $id = 1) {
     return pack('CCnnCx', 1, $type, $id, strlen($content), 0) . $content;
@@ -26,7 +28,7 @@ $params = pairs([
     'GATEWAY_INTERFACE' => 'FastCGI/1.0', 'REQUEST_METHOD' => 'GET',
     'SCRIPT_FILENAME' => $script, 'SCRIPT_NAME' => '/' . basename($script),
     'QUERY_STRING' => $query, 'REQUEST_URI' => '/' . basename($script) . ($query !== '' ? "?$query" : ''),
-    'SERVER_SOFTWARE' => 'burox-smoke', 'REMOTE_ADDR' => '127.0.0.1', 'SERVER_NAME' => 'localhost',
+    'SERVER_SOFTWARE' => 'burox-smoke', 'REMOTE_ADDR' => $remote, 'SERVER_NAME' => 'localhost',
     'SERVER_PORT' => '80', 'SERVER_PROTOCOL' => 'HTTP/1.1', 'CONTENT_LENGTH' => '0',
 ]);
 fwrite($conn, record(1, pack('nCx5', 1, 0)) . record(4, $params) . record(4, '') . record(5, ''));

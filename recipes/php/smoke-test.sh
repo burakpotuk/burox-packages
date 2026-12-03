@@ -6,6 +6,8 @@ set -euo pipefail
 #  - OPcache and Xdebug really active ("with Zend OPcache", "with Xdebug")
 #  - phpize/php-config report the unpacked location (relocatable)
 #  - php-fpm -t, then FPM on a unix socket answers a FastCGI request
+#  - SPX (Burox ADR-127): its web UI only for 127.0.0.1/::1 with the key, a
+#    profile lands in spx.data_dir; license and complete source in the package
 #  - mini tests: openssl, pdo_sqlite, mbstring, intl (tr_TR), gd (PNG), curl to
 #    https://example.com with an explicit CA bundle, zip, sodium, xsl, gmp
 #  - pgsql + pdo_pgsql (static libpq): against a real PostgreSQL server from
@@ -29,6 +31,7 @@ T="$(mktemp -d /tmp/bxs-php.XXXXXX)"
 PG_PID=""
 cleanup() {
   [[ -f "$T/fpm.pid" ]] && kill -QUIT "$(cat "$T/fpm.pid")" 2>/dev/null || true
+  [[ -f "$T/spx-fpm.pid" ]] && kill -QUIT "$(cat "$T/spx-fpm.pid")" 2>/dev/null || true
   if [[ -n "$PG_PID" ]]; then kill -INT "$PG_PID" 2>/dev/null || true; wait "$PG_PID" 2>/dev/null || true; fi
   sleep 0.3
   rm -rf "$T"
@@ -220,3 +223,58 @@ assert_contains "$RESP" "fpm-ok fpm-fcgi $VERSION q=camel" "FPM executes PHP ove
 kill -QUIT "$(cat "$T/fpm.pid")"
 for _ in $(seq 1 50); do [[ -f "$T/fpm.pid" ]] || break; sleep 0.1; done
 smoke_ok "php-fpm stopped"
+
+# --- SPX: the profiler's web UI and HTTP profiling, as Burox configures them -------------
+if [[ -f "$EXT/spx.so" ]]; then
+  UI="$PKG/share/php-spx/web-ui"
+  [[ -f "$UI/index.html" && -f "$UI/report.html" && -d "$UI/js" ]] || smoke_fail "SPX web UI missing in share/php-spx/web-ui"
+  [[ -f "$PKG/share/licenses/spx/LICENSE" ]] || smoke_fail "SPX license missing"
+  grep -q "GNU GENERAL PUBLIC LICENSE" "$PKG/share/licenses/spx/LICENSE" || smoke_fail "SPX license is not the GPL text"
+  [[ -f "$PKG/share/licenses/spx/THIRD-PARTY-LICENSES.md" ]] || smoke_fail "SPX third-party notice missing"
+  SRC_TGZ="$PKG/share/licenses/spx/source/php-spx-source.tar.gz"
+  [[ -f "$SRC_TGZ" ]] || smoke_fail "SPX source (GPL Corresponding Source) missing"
+  tar -tzf "$SRC_TGZ" | grep -q "^spx/src/php_spx.c$" || smoke_fail "SPX source archive is incomplete"
+  smoke_ok "SPX web UI, license and source in the package"
+
+  SPX_KEY="$(printf '0123456789abcdef%.0s' 1 2 3 4)"
+  mkdir -p "$T/spx-data"
+  cat >"$T/spx-fpm.conf" <<SPXCONF
+[global]
+pid = $T/spx-fpm.pid
+error_log = $T/spx-fpm.log
+daemonize = yes
+[spx]
+listen = $T/spx.sock
+listen.mode = 0600
+pm = ondemand
+pm.max_children = 2
+catch_workers_output = yes
+SPXCONF
+  clean_env "$FPM" -n -y "$T/spx-fpm.conf" -d "extension=$EXT/spx.so" -d spx.http_enabled=1 \
+    -d "spx.http_key=$SPX_KEY" -d "spx.http_ip_whitelist=127.0.0.1,::1" -d "spx.http_ui_assets_dir=$UI" \
+    -d "spx.data_dir=$T/spx-data"
+  for _ in $(seq 1 50); do [[ -S "$T/spx.sock" ]] && break; sleep 0.1; done
+  [[ -S "$T/spx.sock" ]] || { cat "$T/spx-fpm.log" >&2; smoke_fail "php-fpm with SPX did not create its socket"; }
+  spx_fcgi() { php "$HERE/fcgi-client.php" "$T/spx.sock" "$T/www/index.php" "$@"; }
+  R="$(spx_fcgi "SPX_KEY=$SPX_KEY&SPX_UI_URI=/")"
+  assert_contains "$R" "SPX Control Panel" "SPX web UI for 127.0.0.1 with the key"
+  R="$(spx_fcgi "SPX_KEY=$SPX_KEY&SPX_UI_URI=/" "::1")"
+  assert_contains "$R" "SPX Control Panel" "SPX web UI for ::1 with the key"
+  R="$(spx_fcgi "SPX_KEY=$SPX_KEY&SPX_UI_URI=/" "192.0.2.7")"
+  assert_contains "$R" "fpm-ok" "no SPX web UI for another address, even with the key"
+  [[ "$R" != *"SPX Control Panel"* ]] || smoke_fail "SPX answered a non-loopback address"
+  R="$(spx_fcgi "SPX_KEY=wrong&SPX_UI_URI=/")"
+  assert_contains "$R" "fpm-ok" "no SPX web UI with a wrong key"
+  R="$(spx_fcgi "SPX_KEY=$SPX_KEY&SPX_ENABLED=1&q=spx")"
+  assert_contains "$R" "fpm-ok fpm-fcgi $VERSION q=spx" "a profiled request still runs the script"
+  for _ in $(seq 1 30); do compgen -G "$T/spx-data/spx-full-*.json" >/dev/null && break; sleep 0.1; done
+  compgen -G "$T/spx-data/spx-full-*.json" >/dev/null || smoke_fail "SPX wrote no report"
+  compgen -G "$T/spx-data/spx-full-*.txt.gz" >/dev/null || smoke_fail "SPX wrote no report data"
+  spx_fcgi "SPX_ENABLED=1&q=nokey" >/dev/null
+  spx_fcgi "SPX_KEY=$SPX_KEY&SPX_ENABLED=1&q=lan" "192.0.2.7" >/dev/null
+  [[ "$(find "$T/spx-data" -name 'spx-full-*.json' | wc -l | tr -d ' ')" == "1" ]] \
+    || smoke_fail "SPX profiled without the key or from another address"
+  smoke_ok "SPX profiles only with the key, from loopback"
+  kill -QUIT "$(cat "$T/spx-fpm.pid")"
+  for _ in $(seq 1 50); do [[ -f "$T/spx-fpm.pid" ]] || break; sleep 0.1; done
+fi

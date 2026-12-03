@@ -1,0 +1,12 @@
+{
+  "name": "spx",
+  "url": "https://github.com/NoiseByNorthwest/php-spx/archive/refs/tags/v{version}.tar.gz",
+  "noUpstreamVerification": "php-spx is not on PECL and publishes no signatures or checksums; the GitHub tag archive's SHA-256 is pinned on first download",
+  "license": [
+    "LICENSE",
+    "THIRD-PARTY-LICENSES.md"
+  ],
+  "versions": {
+    "0.4.22": "6f89addd100d3d71168c094612eb8e1c06fd8062da6ee4d9df5b31bdfc4de160"
+  }
+}
