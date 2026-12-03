@@ -41,6 +41,7 @@ ACCEPTED = [
     ("deep alias", {"version": 1, "aliases": ["a.b-c.d0"]}),
     ("highest port", {"version": 1, "framework": "proxy", "proxy_port": 65535}),
     ("policy with one rule", {"version": 1, "policy": {"min_burox": "2026.12.1"}}),
+    ("Bun line with a two-digit minor", {"version": 1, "bun": "1.10"}),
 ]
 
 # (what, document, the path the schema must report, "/"-joined like databases/0/name)
@@ -99,12 +100,16 @@ REFUSED = [
      "databases/0/name"),
     ("11 databases", {"version": 1, "databases": [{"engine": "mariadb", "version": "11.4", "name": "d%d" % i}
                                                   for i in range(11)]}, "databases"),
-    ("unknown service", {"version": 1, "services": ["mongodb"]}, "services/0"),
+    ("unknown service", {"version": 1, "services": ["cassandra"]}, "services/0"),
     ("repeated service", {"version": 1, "services": ["redis", "redis"]}, "services"),
     ("Xdebug as a string", {"version": 1, "xdebug": "yes"}, "xdebug"),
     ("Node.js with v", {"version": 1, "node": "v24"}, "node"),
     ("Node.js with a minor", {"version": 1, "node": "24.1"}, "node"),
     ("Node.js as a number", {"version": 1, "node": 24}, "node"),
+    ("Bun with a patch", {"version": 1, "bun": "1.3.14"}, "bun"),
+    ("Bun with v", {"version": 1, "bun": "v1.3"}, "bun"),
+    ("Bun major only", {"version": 1, "bun": "1"}, "bun"),
+    ("Bun as a number", {"version": 1, "bun": 1.3}, "bun"),
     ("empty policy", {"version": 1, "policy": {}}, "policy"),
     ("unknown policy rule", {"version": 1, "policy": {"max_php": "8.4"}}, "policy"),
     ("empty allowed_php", {"version": 1, "policy": {"allowed_php": []}}, "policy/allowed_php"),

@@ -341,13 +341,15 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": ["redis", "memcached", "meilisearch", "typesense", "s3"],
+        "enum": ["redis", "memcached", "meilisearch", "typesense", "s3", "rabbitmq", "mongodb"],
         "enumDescriptions": [
           "Redis (or Valkey, whichever is chosen in Burox).",
           "Memcached.",
           "Meilisearch.",
           "Typesense.",
-          "S3-compatible object storage (RustFS)."
+          "S3-compatible object storage (RustFS).",
+          "RabbitMQ (queues, with the management UI on 127.0.0.1).",
+          "MongoDB Community Server."
         ]
       },
       "description": "Extra services the project uses. Burox offers to install and start the missing ones.",
@@ -365,6 +367,14 @@
       "markdownDescription": "The Node.js line (major version) that `node`, `npm`, `npx` and `corepack` use in this project's folder: `\"24\"`. Comes before `.nvmrc` and `.node-version` in the same folder. Nothing is applied to the site.",
       "patternErrorMessage": "A Node.js major version, e.g. \"24\" (no minor or patch, no \"v\").",
       "examples": ["24", "22", "26"]
+    },
+    "bun": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,2})\\.(0|[1-9][0-9]{0,2})$",
+      "description": "The Bun line (major.minor) that bun and bunx use in this project's folder and that Burox's setup steps run bun install with: \"1.3\". Without it, the newest installed Bun runs. Nothing is applied to the site. Burox versions before Bun support refuse a file with this key.",
+      "markdownDescription": "The Bun line (`major.minor`) that `bun` and `bunx` use in this project's folder and that Burox's setup steps run `bun install` with: `\"1.3\"`. Without it, the newest installed Bun runs. Nothing is applied to the site.\n\nBurox versions before Bun support refuse a file with this key.",
+      "patternErrorMessage": "A Bun line, e.g. \"1.3\" (major.minor; no patch, no \"v\").",
+      "examples": ["1.4", "1.3"]
     },
     "policy": {
       "title": "Team policy",
