@@ -184,4 +184,5 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
 - Kapsam: Burox özellik önerisi 2.3 (Laravel Octane, FrankenPHP; Burox ADR-132) için Burox oturumunda yapıldı. Kararlar ADR-022'de.
 - Yapılanlar: `recipes/frankenphp` (1.14.0; resmi statik ikili, kullanılmayan `LC_RPATH` çıkarılmış; sürüm başına `licenses/<sürüm>/`), `build-frankenphp.yml`, PLAN §3.1 paket listesi.
 - Doğrulananlar (yerel, Xcode 27): sabit SHA-256 ve GitHub sürüm özeti, Sigstore yapım kanıtı (`static.yaml`, GitHub'ın koşucusu), `verify-relocatable` (1 Mach-O, yalnızca `/usr/lib` ve `/System`), 13 smoke denetimi, `check-recipes`, shellcheck.
+- CI: PR #14'ün `build-frankenphp` ve `lint` koşuları (temiz `macos-15`) yeşil.
 - Sonraki prompta notlar (Burox): `PHPRC=<klasör> PHP_INI_SCAN_DIR= bin/frankenphp run --config <Caddyfile> --adapter caddyfile`; `admin off` + `bind 127.0.0.1`; işçi `frankenphp { worker { file …; num N; watch "<desen>" } }`; Caddy verisi `XDG_DATA_HOME`/`XDG_CONFIG_HOME`'da; SIGTERM ile çıkış 0; log stderr'e (renkli konsol biçimi). Gömülü PHP 8.6.0 ZTS: sitenin Burox PHP'si değil, Xdebug ve SPX yok.
