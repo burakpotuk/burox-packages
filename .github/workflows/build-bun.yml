@@ -1,0 +1,47 @@
+# Build and publish bun. Versions come from recipes/bun/versions.json.
+#  - Run by hand: Actions > build-bun > Run workflow
+#  - Automatic: when recipes/bun/versions.json changes on main
+#  - Pull requests: build + smoke test only, nothing is published
+name: build-bun
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: "Sürümler (boş = versions.json'daki hepsi; örn. 1.4.5)"
+        type: string
+        default: ""
+      force:
+        description: "Zaten yayınlanmış sürümü silip yeniden derle"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - recipes/bun/versions.json
+  pull_request:
+    paths:
+      - recipes/bun/**
+      - keys/upstream/bun.asc
+      - scripts/**
+      - .github/workflows/build-bun.yml
+      - .github/workflows/build-package.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-bun-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-package.yml
+    with:
+      package: bun
+      versions: ${{ inputs.versions || '' }}
+      force: ${{ inputs.force == true }}
+      publish: ${{ github.event_name != 'pull_request' }}
+    secrets: inherit

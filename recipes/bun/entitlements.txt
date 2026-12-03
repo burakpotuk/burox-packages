@@ -1,0 +1,2 @@
+# sign-package.sh: <glob relative to the package root> <entitlements plist in this folder>
+bin/bun entitlements.plist

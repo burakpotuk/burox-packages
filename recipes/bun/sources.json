@@ -1,0 +1,12 @@
+{
+  "name": "bun",
+  "url": "https://github.com/oven-sh/bun/releases/download/bun-v{version}/bun-darwin-aarch64.zip",
+  "strip": 1,
+  "checksumFile": "https://github.com/oven-sh/bun/releases/download/bun-v{version}/SHASUMS256.txt",
+  "checksumSignature": "https://github.com/oven-sh/bun/releases/download/bun-v{version}/SHASUMS256.txt.asc",
+  "checksumKeyring": "bun",
+  "versions": {
+    "1.3.14": "d8b96221828ad6f97ac7ac0ab7e95872341af763001e8803e8267652c2652620",
+    "1.4.5": "b5d6bc2e13caf14e57c89661e89efd073ff16165b41bfe43882616410609cd10"
+  }
+}

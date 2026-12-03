@@ -24,6 +24,7 @@
   "services": ["redis", "meilisearch", "typesense", "s3"],
   "xdebug": false,
   "node": "24",
+  "bun": "1.4",
   "policy": {
     "min_burox": "1.2",
     "allowed_php": ["8.3", "8.4"],
