@@ -1,0 +1,12 @@
+{
+  "name": "frankenphp",
+  "url": "https://github.com/php/frankenphp/releases/download/v{version}/frankenphp-mac-arm64",
+  "singleFile": "frankenphp",
+  "attestation": {
+    "repo": "php/frankenphp",
+    "signerWorkflow": "php/frankenphp/.github/workflows/static.yaml"
+  },
+  "versions": {
+    "1.14.0": "1eb1b72d3329366ce29700ec3f155989973d2a41a7d075d86c43be4ce38aa224"
+  }
+}
