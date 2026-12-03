@@ -180,7 +180,7 @@ SPM bağımlılıkları (yalnızca bunlar; yenisi gerekirse `DECISIONS.md`'ye ge
 
 | Paket | Kaynak | Sürümler |
 |---|---|---|
-| PHP (+ shared: opcache, xdebug, redis, igbinary, apcu, memcached; yerleşik pgsql + pdo_pgsql, statik libpq) | kaynaktan derleme | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 ve sonrası (her dalın son yaması) |
+| PHP (+ shared: opcache, xdebug, redis, igbinary, apcu, memcached, spx (7.4–8.5; web arayüzü ve GPL kaynağıyla, ADR-021); yerleşik pgsql + pdo_pgsql, statik libpq) | kaynaktan derleme | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 ve sonrası (her dalın son yaması) |
 | Nginx (ssl, http_v2, realip, sub, auth_request, stub_status) | kaynaktan | güncel stable |
 | Apache httpd (event MPM; rewrite, headers, proxy, proxy_fcgi, remoteip, setenvif, expires, deflate) | kaynaktan | güncel 2.4.x |
 | MariaDB | kaynaktan (resmi macOS binary'si yok) | aktif LTS dalları |

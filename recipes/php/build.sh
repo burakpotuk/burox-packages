@@ -142,9 +142,10 @@ pecl_opts() {
   case "$1" in
     redis) echo "--enable-redis --enable-redis-igbinary --enable-redis-lzf --enable-redis-zstd --with-libzstd=$DEPS_PREFIX" ;;
     memcached) echo "--enable-memcached --with-libmemcached-dir=$DEPS_PREFIX --with-zlib-dir=$DEPS_PREFIX --disable-memcached-sasl --enable-memcached-igbinary --enable-memcached-json --enable-memcached-session" ;;
-    # Burox always sets spx.http_ui_assets_dir; the compiled-in default only
-    # names where the web UI would be under the compiled prefix.
-    spx) echo "--enable-spx --with-zlib-dir=$DEPS_PREFIX --with-spx-assets-dir=$COMPILED_PREFIX/share/php-spx" ;;
+    # SPX is enabled by its own config.m4 (phpize); Burox always sets
+    # spx.http_ui_assets_dir, the compiled-in default only names where the web
+    # UI would be under the compiled prefix.
+    spx) echo "--with-zlib-dir=$DEPS_PREFIX --with-spx-assets-dir=$COMPILED_PREFIX/share/php-spx" ;;
     *) echo "" ;;
   esac
 }

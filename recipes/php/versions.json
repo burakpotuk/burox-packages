@@ -174,8 +174,7 @@
         "apcu": "5.1.29-dev.fb2c942552",
         "redis": "6.4.0RC1",
         "memcached": "3.4.1-dev.0b52d36571",
-        "xdebug": "3.6.0alpha1",
-        "spx": "0.4.22"
+        "xdebug": "3.6.0alpha1"
       },
       "meta": {
         "prerelease": {
@@ -186,7 +185,7 @@
           "redis": "6.4.0RC1 (PECL beta, first release with PHP 8.6 support)"
         }
       },
-      "revision": 2
+      "revision": 1
     }
   ]
 }

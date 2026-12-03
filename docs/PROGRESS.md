@@ -160,3 +160,9 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
 - Yapılanlar: `site/` (`index.html`, `schema/burox.schema.json`, `schema/examples/` üç örnek; Burox'un `scripts/sync-schema.sh`'iyle kopyalandı), `scripts/check-schema.py` + `scripts/schema-requirements.txt`, `.github/workflows/pages.yml` (doğrula → yalnızca `site/`'ı yayımla → yayımlananı denetle), `lint.yml` (JSON denetimine `site`), README, PLAN §3.1.
 - Doğrulananlar (yerel): `check-schema.py site` (şema draft 2020-12 ve `$id`, 3 örnek, 8 kabul, 56 ret); bozulmuş kopyalarla kırıldı; actionlint, `jq empty`, `py_compile` temiz.
 - Sonraki adım (lead): Pages'i aç (`gh api -X POST repos/burakpotuk/burox-packages/pages -f build_type=workflow`), PR → `pages` doğrulaması → birleştirme (push yayımlar; Pages birleştirmeden sonra açıldıysa **Actions › pages › Run workflow**). Sonra Burox reposunda `make schema-check`.
+
+## Burox 2.1 — SPX profiler PHP paketlerinde (2026-12-03)
+- Kapsam: Burox özellik önerisi 2.1 (SPX profiler, Burox ADR-127) için Burox oturumunda yapıldı. Kararlar ADR-021'de.
+- Yapılanlar: `recipes/php/extras/spx.json` (0.4.22, sabit SHA-256), `versions.json` (7.4–8.5'te `spx`, yeni revizyonlar), `build.sh` (derleme, `share/php-spx/web-ui`, `share/licenses/spx/` ve tam kaynak), `smoke-test.sh` (SPX bölümü), `fcgi-client.php` (istemci adresi), PLAN §3.1 paket tablosu.
+- Doğrulananlar: yerelde PHP 8.4 paketine karşı derleme ve smoke testin SPX bölümü; CI'da (PR #10) 7.4, 8.0–8.5 derleme, `verify-relocatable` ve smoke test. shellcheck ve `check-recipes` temiz.
+- Bilinen eksikler: PHP 8.6'da SPX yok (üst kaynak 0.5 yayımlanınca). Yayın yapılmadı (taslak PR; birleştirme ve yayın kullanıcı kararıyla).
