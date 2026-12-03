@@ -73,8 +73,11 @@ echo "burox-smoke-protected" >"$T/html/protected/index.html"
 echo "should-not-see" >"$T/html/denied/index.html"
 
 # Two workers, like Burox's front nginx: QUIC needs `reuseport` then (macOS has no eBPF routing).
+# An open QUIC connection keeps a gracefully stopping worker alive until it idles out (seen on CI):
+# worker_shutdown_timeout closes what is left after 5 s.
 cat >"$T/conf/nginx.conf" <<EOF
 worker_processes 2;
+worker_shutdown_timeout 5s;
 pid logs/nginx.pid;
 error_log logs/error.log info;
 events { worker_connections 64; }
