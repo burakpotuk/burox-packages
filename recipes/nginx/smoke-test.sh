@@ -176,9 +176,17 @@ H3="$(perl -e 'alarm 45; exec @ARGV' "$T/h3-probe" "https://127.0.0.1:$HTTPS_POR
 assert_contains "$H3" "protocol=h3" "HTTP/3 over QUIC (URLSession)"
 
 clean_env "$NGINX" -p "$T/" -c conf/nginx.conf -e logs/error.log -s quit
-for _ in $(seq 1 50); do
+# worker_shutdown_timeout (5 s) bounds a worker that still holds a QUIC connection.
+for _ in $(seq 1 100); do
   [[ -f "$T/logs/nginx.pid" ]] || break
   sleep 0.2
 done
-[[ ! -f "$T/logs/nginx.pid" ]] || smoke_fail "nginx did not stop"
+if [[ -f "$T/logs/nginx.pid" ]]; then
+  MASTER="$(cat "$T/logs/nginx.pid")"
+  ps -o pid,ppid,stat,etime,command -p "$MASTER" >&2 || true
+  pgrep -l -P "$MASTER" >&2 || true
+  lsof -nP -iUDP:"$HTTPS_PORT" >&2 2>/dev/null || true
+  tail -n 40 "$T/logs/error.log" >&2
+  smoke_fail "nginx did not stop"
+fi
 smoke_ok "graceful stop"
