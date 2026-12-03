@@ -9,7 +9,8 @@
   "builds": [
     {
       "version": "1.30.8",
-      "channel": "stable"
+      "channel": "stable",
+      "revision": 1
     }
   ]
 }

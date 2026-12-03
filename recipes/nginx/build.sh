@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # nginx (stable) with OpenSSL 3, PCRE2 and zlib linked statically.
+# HTTP/3 (QUIC) uses OpenSSL 3.5's own QUIC API (no compatibility layer); it listens
+# nowhere unless a configuration says `listen ... quic` (docs/DECISIONS.md ADR-023).
 #
 # Relocatability: all compiled-in paths are relative to the prefix, and Burox
 # always starts nginx with an explicit prefix, config and startup error log:
@@ -11,6 +13,7 @@ COMPILED_PREFIX="/opt/burox/nginx"
 MODULES=(
   --with-http_ssl_module
   --with-http_v2_module
+  --with-http_v3_module
   --with-http_realip_module
   --with-http_sub_module
   --with-http_auth_request_module
