@@ -13,6 +13,9 @@ set -euo pipefail
 
 # shellcheck source=../../scripts/lib/smoke.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib/smoke.sh"
+# A command that fails under `set -e` names its line (CI logs show nothing else).
+set -o errtrace
+trap 'echo "smoke-test.sh: line $LINENO failed (status $?)" >&2' ERR
 RECIPE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PKG="$(cd "${1:?usage: smoke-test.sh <package-root>}" && pwd -P)"
 ERL_BIN="$PKG/lib/erlang/bin"
@@ -95,7 +98,8 @@ start_server() {
 # and UDP) of a process whose program lives in this package.
 package_sockets() {
   local pid cmd proto name path
-  lsof -nP -iTCP -sTCP:LISTEN -iUDP -FpcPn 2>/dev/null | while IFS= read -r line; do
+  # lsof exits 1 when it can't read some other user's process (as on CI runners); its output still counts.
+  { lsof -nP -iTCP -sTCP:LISTEN -iUDP -FpcPn 2>/dev/null || true; } | while IFS= read -r line; do
     case "$line" in
       p*) pid="${line#p}" ;;
       c*) cmd="${line#c}" ;;
