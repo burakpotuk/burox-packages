@@ -186,3 +186,8 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
 - Doğrulananlar (yerel, Xcode 27): `build-package.sh nginx 1.30.8` uçtan uca (OpenSSL 3.5.9 "OpenSSL QUIC API ... found", `verify-relocatable`, 24 smoke denetimi, zarif durdurma); `meta.modules`'ta `http_v3`; shellcheck ve `check-recipes` temiz.
 - CI (taslak PR #15, `macos-15`): `build-nginx` derleme + `verify-relocatable` + smoke testi (HTTP/3 dahil) geçti, `lint` ve `selftest-macos` geçti. İlk iki çalıştırma zarif durdurmada (QUIC açıkken 10 sn) düştü; `worker_shutdown_timeout`, 20 sn bekleme ve tanı çıktısından sonra dört çalıştırmanın dördü geçti (ADR-023).
 - Sonraki prompta notlar (Burox): HTTP/3 desteği `sbin/nginx -V` çıktısındaki `--with-http_v3_module`'den (ya da `PACKAGE.json` `meta.modules` içindeki `http_v3`'ten) anlaşılır; paket sürümü `1.30.8_1`. İki işçide `listen … quic` ilk sunucuda `reuseport` ile yazılmalı; `keepalive_timeout` HTTP/3'te boşta kalma süresidir, kısaltılmamalı. Açık QUIC bağlantıları zarif durdurmayı (QUIT) ve yeniden yüklemeden sonra eski işçileri bekletebilir: HTTP/3 açıkken `worker_shutdown_timeout` (smoke testte 5 sn) yazılmalı.
+
+## Manifest imza anahtarları yenilendi (2026-12-18, ADR-024)
+- Burox güvenlik incelemesinin 1. maddesi: iki özel anahtar `~/burox-manifest-keys/`'te düz dosya olarak duruyordu. Yeni birincil + yedek üretildi; `MANIFEST_SIGNING_KEY` yeni birincil; yedek kullanıcının Parolalar uygulamasında; eski ve yeni özel anahtar dosyaları silindi.
+- `keys/manifest-public-*.pem`, `keys/README.md` (ham anahtarlar), README "İmza anahtarları" 3. adım. Burox tarafı: ADR-141 (gömülü public anahtarlar, test fikstürü yeni anahtarla imzalandı).
+- Manifest yeni birincille yeniden yayımlandı (`publish-manifest`, elle).
