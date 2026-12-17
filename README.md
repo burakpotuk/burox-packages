@@ -114,9 +114,12 @@ scripts/selftest.sh                    # imza/tamper/pin/otool öz-testleri
      **New repository secret** > Name: `MANIFEST_SIGNING_KEY` > Secret kutusuna
      `manifest-signing-primary.key.pem` dosyasının **tüm** içeriğini (`-----BEGIN PRIVATE KEY-----`
      satırından `-----END PRIVATE KEY-----` satırına kadar) yapıştırın > **Add secret**.
-3. İki özel anahtar dosyasının içeriğini parola yöneticinize (ör. 1Password / iCloud Anahtar
-   Zinciri "Güvenli Not") ayrı kayıtlar olarak kaydedin, sonra
-   `rm -P ~/burox-manifest-keys/*.key.pem` ile diskten silin. Yedek anahtar hiçbir yere yüklenmez;
-   birincil anahtar kaybolur/çalınırsa onunla imzalamaya geçilir.
+3. **Hemen** (ADR-024): yedek özel anahtarın içeriğini parola yöneticinize (ör. Parolalar uygulaması
+   / 1Password "Güvenli Not") kaydedin, sonra `rm ~/burox-manifest-keys/*.key.pem` ile iki dosyayı da
+   silin. Birincil anahtarın tek kopyası GitHub secret'ıdır (secret geri okunamaz; kaybolursa yedeğe
+   geçilir). Yedek anahtar hiçbir yere yüklenmez; birincil anahtar kaybolur/çalınırsa onunla imzalamaya
+   geçilir. Özel anahtarlar CI işlerinin ya da üçüncü parti derleme betiklerinin çalıştığı bir makinede
+   durmamalı: durduysa anahtarlar yenilenir (yeni çift üretilir, uygulamaya gömülü public anahtarlar
+   değişir, manifest yeniden imzalanır; eski anahtarlı Burox'lar yeni sürüme kadar listeyi yenileyemez).
 4. `keys/manifest-public-*.pem` dosyalarını commit edin. Betiğin yazdırdığı iki "ham anahtar"
    uygulamaya gömülecek değerlerdir.
