@@ -9,9 +9,13 @@ set -euo pipefail
 # (out/<archive>.smoke-passed). The release is created as a draft, filled, then
 # published, so half-uploaded releases are never visible to make-manifest.py.
 #
-# Env: BUROX_FORCE=1 replaces an existing complete release (normally a new
-#      build of the same version should bump "revision" in versions.json).
-#      GH_TOKEN, GH_REPO (set by the workflow).
+# A published release is never replaced: the repository has immutable releases
+# (ADR-025), so its files can't change and its tag can't be used again. A new
+# build of the same version bumps "revision" in versions.json. BUROX_FORCE=1
+# rebuilds a published version for testing (publish: false); asked to publish
+# it, this script stops before touching the release.
+#
+# Env: GH_TOKEN, GH_REPO (set by the workflow).
 
 # shellcheck source=lib/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
@@ -47,9 +51,8 @@ release_state() {
 STATE="$(release_state)"
 case "$STATE" in
   complete)
-    [[ "${BUROX_FORCE:-0}" == "1" ]] || die "release $TAG already exists (bump \"revision\" in versions.json or use force)"
-    warn "force: deleting existing release $TAG"
-    gh release delete "$TAG" --cleanup-tag --yes ;;
+    # Deleting it would lose the package: an immutable release's tag can't be used again (ADR-025).
+    die "release $TAG is already published and can't be replaced (immutable releases); bump \"revision\" in versions.json" ;;
   incomplete)
     warn "deleting incomplete release $TAG"
     gh release delete "$TAG" --cleanup-tag --yes ;;

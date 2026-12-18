@@ -191,3 +191,9 @@ Her prompt sonunda Claude Code buraya bir bölüm ekler.
 - Burox güvenlik incelemesinin 1. maddesi: iki özel anahtar `~/burox-manifest-keys/`'te düz dosya olarak duruyordu. Yeni birincil + yedek üretildi; `MANIFEST_SIGNING_KEY` yeni birincil; yedek kullanıcının Parolalar uygulamasında; eski ve yeni özel anahtar dosyaları silindi.
 - `keys/manifest-public-*.pem`, `keys/README.md` (ham anahtarlar), README "İmza anahtarları" 3. adım. Burox tarafı: ADR-141 (gömülü public anahtarlar, test fikstürü yeni anahtarla imzalandı).
 - Manifest yeni birincille yeniden yayımlandı (`publish-manifest`, elle).
+
+## İmzalama hattı: F-13, korumalı ortam, değişmez sürümler (2026-12-18, ADR-025)
+- Burox güvenlik incelemesinin 2. maddesi. PR #1 (F-13) güncel `main`'e uyarlanıp birleştirildi: salt okunur derleme, ayrı `publish` işi, hash sabitleme.
+- `manifest-signing` ortamı (yalnızca `main`, onaysız); `MANIFEST_SIGNING_KEY` orada, yeni birincil (`/Qoxgs…`) yalnızca bellekte üretildi; depo düzeyindeki secret silindi. `keys/manifest-public-retired.pem` ilk yayından sonra kalkar.
+- Değişmez sürümler açık; `publish-release.sh` ve `plan-builds.sh` yayımlanmış sürümü değiştirmeye çalışmaz. docs/SIGNING.md güncel ayarları ve anahtar değiştirme adımlarını anlatır.
+- Burox tarafı: ADR-142 (gömülü birincil anahtar, test fikstürünün imzası).

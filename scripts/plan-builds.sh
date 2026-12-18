@@ -5,8 +5,9 @@ set -euo pipefail
 #   plan-builds.sh <package> [<versions>] [<force:true|false>] [<publish:true|false>]
 #
 # <versions>: space/comma separated upstream versions; empty = every build in
-# recipes/<package>/versions.json. When publishing without force, versions that
-# already have a complete GitHub Release are skipped.
+# recipes/<package>/versions.json. When publishing, versions that already have a
+# complete GitHub Release are skipped; with force they are refused (a published
+# release is never replaced, ADR-025). Force rebuilds them with publish false.
 # Prints GitHub Actions outputs:  matrix=<json>  and  count=<n>
 
 # shellcheck source=lib/common.sh
@@ -45,7 +46,9 @@ is_published() {
 INCLUDE='[]'
 for v in ${SELECTED[@]+"${SELECTED[@]}"}; do
   pub="$(published_version "$PKG" "$v")"
-  if [[ "$PUBLISH" == "true" && "$FORCE" != "true" ]] && is_published "$PKG-$pub" "$(archive_basename "$PKG" "$pub")"; then
+  if [[ "$PUBLISH" == "true" ]] && is_published "$PKG-$pub" "$(archive_basename "$PKG" "$pub")"; then
+    # Immutable releases (ADR-025): a published release is never replaced, so force only rebuilds without publishing.
+    [[ "$FORCE" != "true" ]] || die "$PKG $pub is already published and can't be replaced; bump \"revision\" in versions.json, or rebuild with publish: false"
     log "$PKG $pub: already published, skipping"
     continue
   fi
