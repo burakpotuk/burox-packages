@@ -15,8 +15,8 @@ Burox güvenmez. Aynı gün birincil bir kez daha değişti (ADR-025): özel ana
 `manifest-signing` ortamının secret'ına yazıldı, hiç diske düşmedi (depo düzeyindeki secret geri
 okunamadığı için ortama taşınamıyordu). Yedek değişmedi.
 
-`manifest-public-retired.pem` (`caTrNG…`) yalnızca geçiş için: bir sonraki yayın önceki imzalı
-manifesti doğrulayabilsin diye. İlk yayından sonra silinir (docs/SIGNING.md, "Replacing the signing key").
+Geçiş için tutulan `manifest-public-retired.pem` (`caTrNG…`), yeni anahtarla ilk yayından
+(2026-12-18T05:58Z) sonra silindi (docs/SIGNING.md, "Replacing the signing key").
 
 CryptoKit: `Curve25519.Signing.PublicKey(rawRepresentation: Data(base64Encoded: ...)!)`
 
