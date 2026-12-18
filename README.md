@@ -108,12 +108,13 @@ scripts/selftest.sh                    # imza/tamper/pin/otool öz-testleri
 1. Terminal'de repo klasöründe: `scripts/generate-signing-keys.sh`
    - Özel anahtarlar `~/burox-manifest-keys/` içine yazılır (repo dışı, yalnızca siz okuyabilirsiniz).
    - Public anahtarlar `keys/manifest-public-primary.pem` ve `keys/manifest-public-backup.pem` olur.
-2. Birincil özel anahtarı GitHub'a secret olarak ekleyin. İki yoldan biri:
-   - Terminal: `gh secret set MANIFEST_SIGNING_KEY < ~/burox-manifest-keys/manifest-signing-primary.key.pem`
-   - Tarayıcı: repo sayfası > **Settings** > soldaki **Secrets and variables** > **Actions** >
-     **New repository secret** > Name: `MANIFEST_SIGNING_KEY` > Secret kutusuna
-     `manifest-signing-primary.key.pem` dosyasının **tüm** içeriğini (`-----BEGIN PRIVATE KEY-----`
-     satırından `-----END PRIVATE KEY-----` satırına kadar) yapıştırın > **Add secret**.
+2. Birincil özel anahtarı `manifest-signing` ortamının secret'ı olarak ekleyin (depo düzeyinde değil;
+   docs/SIGNING.md, ADR-025):
+   - Terminal: `gh secret set MANIFEST_SIGNING_KEY --env manifest-signing < ~/burox-manifest-keys/manifest-signing-primary.key.pem`
+   - Tarayıcı: repo sayfası > **Settings** > soldaki **Environments** > **manifest-signing** >
+     **Environment secrets** > **Add environment secret** > Name: `MANIFEST_SIGNING_KEY` > Secret
+     kutusuna `manifest-signing-primary.key.pem` dosyasının **tüm** içeriğini
+     (`-----BEGIN PRIVATE KEY-----` satırından `-----END PRIVATE KEY-----` satırına kadar) yapıştırın.
 3. **Hemen** (ADR-024): yedek özel anahtarın içeriğini parola yöneticinize (ör. Parolalar uygulaması
    / 1Password "Güvenli Not") kaydedin, sonra `rm ~/burox-manifest-keys/*.key.pem` ile iki dosyayı da
    silin. Birincil anahtarın tek kopyası GitHub secret'ıdır (secret geri okunamaz; kaybolursa yedeğe

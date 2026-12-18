@@ -32,7 +32,7 @@ if [[ -n "${MANIFEST_SIGNING_KEY_FILE:-}" ]]; then
 elif [[ -n "${MANIFEST_SIGNING_KEY:-}" ]]; then
   key_stream() { printf '%s\n' "$MANIFEST_SIGNING_KEY"; }
 else
-  die "MANIFEST_SIGNING_KEY is not set. Add the private key as a GitHub Actions secret named MANIFEST_SIGNING_KEY (see README: 'İmza anahtarları')."
+  die "MANIFEST_SIGNING_KEY is not set. Add the private key as the secret MANIFEST_SIGNING_KEY of the manifest-signing environment (README: 'İmza anahtarları', docs/SIGNING.md)."
 fi
 
 TMP="$(mktemp -d)"

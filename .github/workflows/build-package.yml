@@ -15,7 +15,7 @@ on:
         type: string
         default: ""
       force:
-        description: Rebuild and replace versions that are already published
+        description: Rebuild versions that are already published (test builds; a published release is never replaced, ADR-025)
         type: boolean
         default: false
       publish:
